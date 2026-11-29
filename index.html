@@ -110,6 +110,10 @@ button.tool[aria-pressed="true"]{background:var(--sel); color:var(--accent); fon
 .fld input,.fld select{width:100%; box-sizing:border-box; font:400 14px var(--font-body); background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:12px; padding:11px 12px}
 .fld input[readonly]{background:var(--card); color:var(--muted); font:400 13.5px var(--font-data)}
 .fld.full{grid-column:1 / -1}
+.fld.chk{flex-direction:row; align-items:flex-start; gap:8px}
+.fld.chk input{width:auto; margin-top:3px}
+.fld.chk>span{font-size:13px}
+.fld[hidden]{display:none}
 .actions{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0}
 button.act{flex:1; font:700 15px var(--font-body); background:var(--accent); color:var(--on-accent); border:0; padding:13px 18px; border-radius:24px; cursor:pointer; box-shadow:var(--elev)}
 button.act:hover{filter:brightness(1.08)}
@@ -331,9 +335,12 @@ button.danger{color:var(--bad)}
             <p class="req">Todos los campos son obligatorios. La fecha y la hora se registran solas.</p>
             <div class="grid2">
               <label class="fld full"><span>Fecha y hora de ingreso (automática)</span><input id="fClock" type="text" readonly tabindex="-1"></label>
+              <label class="fld"><span>N° de lote</span><input id="fLot" type="text" maxlength="14" placeholder="Automático" autocapitalize="characters"></label>
               <label class="fld"><span>Camión / guía</span><input id="fTruck" type="text" value="CT-1042" maxlength="10"></label>
               <label class="fld"><span>Estanque destino</span><select id="fTank"></select></label>
               <label class="fld"><span>Tipo de aceite</span><select id="fOil"></select></label>
+              <label class="fld full chk"><input id="fSpecial" type="checkbox"><span>Receta especial de cliente (permite mezclar otra especie en un silo con aceite distinto)</span></label>
+              <label class="fld full" id="fRecipeW" hidden><span>Cliente de la receta</span><input id="fRecipe" type="text" maxlength="40" placeholder="Nombre del cliente / receta"></label>
               <label class="fld"><span>Cantidad (t)</span><input id="fTons" type="number" min="1" step="1" value="30"></label>
               <label class="fld"><span>Temperatura de llegada (°C)</span><input id="fTemp" type="number" step="0.5" value="25"></label>
             </div>
@@ -364,8 +371,11 @@ button.danger{color:var(--bad)}
             <div class="card-h"><b>Nuevo despacho</b><span class="mono" id="nextLotD"></span></div>
             <p class="req">Carga un camión cisterna desde un silo. El aceite sale por la misma línea y se descuenta del stock más antiguo primero.</p>
             <div class="grid2">
+              <label class="fld"><span>N° de lote de despacho</span><input id="fDLot" type="text" maxlength="14" placeholder="Automático" autocapitalize="characters"></label>
               <label class="fld"><span>Silo de origen</span><select id="fDTank"></select></label>
               <label class="fld"><span>Camión / guía</span><input id="fDTruck" type="text" value="CT-2001" maxlength="10"></label>
+              <label class="fld"><span>Cliente</span><input id="fDClient" type="text" maxlength="40" placeholder="Nombre del cliente"></label>
+              <label class="fld full"><span>Dirección de despacho</span><input id="fDAddr" type="text" maxlength="80" placeholder="Calle, número, ciudad"></label>
               <label class="fld full"><span>Cantidad a despachar (t)</span><input id="fDTons" type="number" min="1" step="1" value="30"></label>
             </div>
             <p class="note" id="dspInfo" style="margin-top:12px"></p>
@@ -421,6 +431,14 @@ button.danger{color:var(--bad)}
         <div class="actions" style="margin-top:0"><button class="tool" id="csvDl" type="button">Descargar CSV</button><button class="tool" id="csvCp" type="button">Copiar CSV</button></div>
         <p class="note" id="regNote"></p>
         <div class="card"><div class="tbw" id="recTable"></div></div>
+        <div class="card"><div class="card-h"><b>Importar movimientos</b></div>
+          <p class="req">Formatos: CSV, TSV, TXT, JSON y Excel (.xlsx/.xls). Reconoce las columnas por su nombre, en cualquier orden, y fechas como 25-11-2026 14:30, 2026-11-25 o 25/11/2026.</p>
+          <label class="fld" style="flex-direction:row;gap:8px;align-items:center"><input id="impApply" type="checkbox" checked style="width:auto"><span>Aplicar al modelo (suma a los silos) y enviar a Sheets</span></label>
+          <div class="actions"><label class="drop" for="impF">Elegir archivo</label><input id="impF" type="file" accept=".csv,.tsv,.txt,.json,.xlsx,.xls,text/csv,text/plain,application/json" hidden><button class="tool" id="impTpl" type="button">Descargar plantilla</button></div>
+          <label class="fld" style="margin-top:10px"><span>O pega los datos (con encabezados)</span><textarea id="impTxt" rows="4" spellcheck="false" placeholder="Fecha y hora;Tipo;Lote;Camión;Aceite;Silo;Real (t)&#10;25-11-2026 14:30;Recepción;L261125-001;AB-12;Salmón;Silo 5;28,5" style="width:100%;box-sizing:border-box;font:400 13px var(--font-data);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px"></textarea></label>
+          <div class="actions"><button class="tool act2" id="impGo" type="button">Importar pegado</button></div>
+          <p class="note" id="impNote"></p>
+        </div>
       </section>
 
       <section class="tab-dat">
@@ -431,7 +449,18 @@ button.danger{color:var(--bad)}
           <details class="gsHow"><summary>Cómo crear el script de la opción B</summary>
             <ol><li>En tu hoja: Extensiones → Apps Script. Borra lo que haya y pega el código.</li><li>Implementar → Nueva implementación → Aplicación web. Ejecutar como: yo. Quién tiene acceso: cualquier persona.</li><li>Autoriza, copia la URL que termina en /exec y pégala arriba.</li></ol>
             <pre id="gsCode">function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function doGet(){ return out({ok:true}); }
+function doGet(e){
+  if (!e || !e.parameter || e.parameter.action !== 'read') return out({ok:true});
+  var ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
+  function rd(n, w){
+    var sh = ss.getSheetByName(n);
+    if (!sh || sh.getLastRow() < 2) return [];
+    return sh.getRange(2, 1, sh.getLastRow() - 1, w).getValues().map(function(r){
+      return r.map(function(v){ return Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, tz, "yyyy-MM-dd'T'HH:mm:ss") : v; });
+    });
+  }
+  return out({ok:true, mov:rd('Movimientos', 14), al:rd('Alarmas', 5)});
+}
 function doPost(e){
   var d = JSON.parse(e.postData.contents);
   var sh = SpreadsheetApp.getActive().getSheetByName(d.sheet);
@@ -440,7 +469,7 @@ function doPost(e){
   return out({ok:true, n:d.rows.length});
 }</pre>
             <button class="tool" id="gsCopyCode" type="button">Copiar código</button></details>
-          <div class="actions"><button class="tool act2" id="gsConn" type="button">Conectar</button><button class="tool" id="gsSend" type="button" disabled>Enviar pendientes</button><button class="tool" id="gsAuto" type="button" aria-pressed="true" disabled>Envío automático</button><button class="tool" id="gsOff" type="button" disabled>Desconectar</button></div>
+          <div class="actions"><button class="tool act2" id="gsConn" type="button">Conectar</button><button class="tool" id="gsSend" type="button" disabled>Enviar pendientes</button><button class="tool" id="gsLoad" type="button" disabled>Cargar desde Sheets</button><button class="tool" id="gsAuto" type="button" aria-pressed="true" disabled>Envío automático</button><button class="tool" id="gsOff" type="button" disabled>Desconectar</button></div>
           <p class="note" id="gsInfo"></p>
           <p class="note"><a id="gsLink" target="_blank" rel="noopener noreferrer">Abrir la hoja en Google Sheets</a></p>
         </div>
@@ -448,14 +477,12 @@ function doPost(e){
           <p class="req">Todo el registro de movimientos, separado por punto y coma, listo para pegar en una hoja.</p>
           <div class="actions" style="margin:0"><button class="tool" id="csvDl2" type="button">Descargar CSV</button><button class="tool" id="csvCp2" type="button">Copiar CSV</button></div>
         </div>
-        <div class="card"><div class="card-h"><b>Importar historial</b></div>
-          <p class="req">Carga un CSV exportado desde aquí. Solo se agrega al registro; no cambia los niveles de los silos.</p>
-          <label class="drop" for="impF">Elegir archivo .csv</label><input id="impF" type="file" accept=".csv,text/csv" hidden>
-          <p class="note" id="impNote"></p>
-        </div>
       </section>
 
       <section class="tab-dis">
+        <div class="card"><div class="card-h"><b>Estilo del 3D</b></div>
+          <label class="fld"><span>Ambiente y colores del gemelo</span><select id="styleSel"><option value="marino">Marino (silos blancos, mar y bosque)</option><option value="industrial">Industrial (silos grafito, naranja)</option><option value="orig">Original</option></select></label>
+        </div>
         <div class="card"><div class="card-h"><b>Datos de diseño</b></div>
           <label class="fld" style="margin-bottom:12px"><span>Densidad del aceite (t/m³)</span><input id="rho" type="number" min="0.85" max="0.95" step="0.01" value="0.92"></label>
           <dl class="kv" id="kvSpec"></dl></div>
@@ -521,8 +548,10 @@ var OILS = [
   {n:'Aceite de krill', s:'Krill', d:'Proviene del krill antártico. Menos omega-3 por gramo, pero unido a fosfolípidos, y contiene astaxantina (antioxidante).'},
   {n:'Aceite de salmón', s:'Salmón', d:'Se extrae de salmón y suele conservar su perfil lipídico natural, sin concentrar.'}
 ];
+var OIL_COL = [0x1a73e8, 0xffa000, 0xe53935, 0xff6f91];
 OILS[0].m = 'Cuerpo'; OILS[1].m = 'H. bacalao'; OILS[2].m = 'Krill'; OILS[3].m = 'Salmón';
-var types = [null, null, null, null, null, null];
+var types = [null, null, null, null, null, null], recipe = [null, null, null, null, null, null];
+function oilTxt(i){ return types[i] === null ? 'Sin producto' : OILS[types[i]].s + (recipe[i] ? ' · receta ' + recipe[i] : ''); }
 var coil = ['auto', 'auto', 'auto', 'auto', 'auto', 'auto'];
 var comp = [[], [], [], [], [], []];
 var records = [], alarms = [], alarmActive = {}, alarmId = 0, lotSeq = 0;
@@ -577,7 +606,7 @@ controls.maxDistance = 520;
 controls.target.set(0, 6, 0);
 controls.autoRotateSpeed = 0.7;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x4d5a60, 0.55));
+var hemi = new THREE.HemisphereLight(0xffffff, 0x4d5a60, 0.55); scene.add(hemi);
 var sun = new THREE.DirectionalLight(0xffffff, 0.7);
 sun.position.set(-120, 200, 140);
 sun.castShadow = true;
@@ -649,6 +678,9 @@ function buildTank(i, cx, cz){
   var shell = add(new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 72, 1, true), shellMat), true);
   shell.position.y = BASE + H/2;
 
+  var bandMat = mat({color:0x8a949b, metalness:0.4, roughness:0.45, emissive:0x000000});
+  var band = new THREE.Mesh(new THREE.CylinderGeometry(R+0.14, R+0.14, 3.2, 72, 1, true), bandMat);
+  band.position.y = BASE + H - 2.6; band.visible = false; g.add(band);
   var ringMat = mat({color:0xa9b3ba, metalness:0.4, roughness:0.55});
   for (var k = 1; k <= 5; k++){
     var ring = new THREE.Mesh(new THREE.CylinderGeometry(R+0.07, R+0.07, 0.16, 72, 1, true), ringMat);
@@ -718,7 +750,7 @@ function buildTank(i, cx, cz){
   var st = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.2, 8), steelMat); st.position.set(cx, 2.75, zv); scene.add(st);
   var wh = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.09, 6, 20), vm); wh.rotation.x = Math.PI/2; wh.position.set(cx, 3.4, zv); scene.add(wh);
 
-  return {i:i, g:g, vm:vm, cx:cx, cz:cz, zw:zw, plane:plane, clipMats:clipMats, fnd:fnd, liquid:liquid, cap:cap, marker:mk, lab:{canvas:c, ctx:c.getContext('2d'), tex:tex, spr:spr}};
+  return {band:band, mats:{shell:shellMat, ring:ringMat, roof:roofMat, plat:platMat}, roof:roof, i:i, g:g, vm:vm, cx:cx, cz:cz, zw:zw, plane:plane, clipMats:clipMats, fnd:fnd, liquid:liquid, cap:cap, marker:mk, lab:{canvas:c, ctx:c.getContext('2d'), tex:tex, spr:spr}};
 }
 
 var cols = [-52, 0, 52], rows = [-26, 26], n = 0;
@@ -785,7 +817,7 @@ function drawLabel(i){
   x.fillStyle = '#ffffff'; x.font = '700 84px "Roboto Condensed","Arial Narrow",sans-serif';
   x.fillText(names[i], w/2, 90);
   x.fillStyle = '#aecbfa'; x.font = '600 36px "Roboto","Arial",sans-serif';
-  x.fillText(types[i] !== null ? OILS[types[i]].s : 'Sin producto', w/2, 138);
+  x.fillText(oilTxt(i), w/2, 138);
   x.fillStyle = '#c9d6da'; x.font = '500 34px "Roboto Mono",monospace';
   x.fillText('Cap. máx ' + NF0.format(CAP) + ' t', w/2, 184);
   x.fillStyle = '#8ab4f8'; x.font = '600 46px "Roboto Mono",monospace';
@@ -798,7 +830,9 @@ function drawLabel(i){
 var cutOn = false;
 function applyLevel(i, force){
   var t = tanks[i];
-  if (levels[i] < 0.0005){ types[i] = null; comp[i] = []; }
+  if (levels[i] < 0.0005){ types[i] = null; recipe[i] = null; comp[i] = []; }
+  var bc = types[i] === null ? 0x8a949b : OIL_COL[types[i]];
+  if (t.band.userData.c !== bc){ t.band.userData.c = bc; t.band.material.color.setHex(bc); t.band.material.emissive.setHex(types[i] === null ? 0 : bc); t.band.material.emissiveIntensity = 0.45; }
   var h = levels[i]/100 * nomH();
   var vis = h > 0.03;
   t.liquid.visible = vis; t.cap.visible = vis && cutOn;
@@ -812,18 +846,120 @@ function applyLevel(i, force){
 
 /* Tema */
 function applyTheme(){
-  var bg = css('--scene');
-  scene.background = new THREE.Color(bg);
-  scene.fog.color.set(bg);
-  ground.material.color.set(css('--ground'));
-  slab.material.color.set(css('--slab'));
-  road.material.color.set(css('--road'));
+  var bg = css('--scene'), st = (typeof STY !== 'undefined' && STY[curStyle]) || null, dk = new THREE.Color(bg); dk = (dk.r + dk.g + dk.b) / 3 < 0.25;
+  if (st && st.sky){
+    var sk = dk ? st.sky.dark : st.sky.light, cv = document.createElement('canvas'); cv.width = 4; cv.height = 256;
+    var cx2 = cv.getContext('2d'), gr = cx2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, sk[0]); gr.addColorStop(0.6, sk[1]); gr.addColorStop(1, sk[1]); cx2.fillStyle = gr; cx2.fillRect(0, 0, 4, 256);
+    var skyT = new THREE.CanvasTexture(cv); skyT.encoding = THREE.sRGBEncoding; scene.background = skyT; scene.fog.color.set(sk[1]);
+    var gl = dk ? st.ground.dark : st.ground.light;
+    ground.material.color.set(gl[0]); slab.material.color.set(gl[1]); road.material.color.set(gl[2]);
+  } else {
+    scene.background = new THREE.Color(bg); scene.fog.color.set(bg);
+    ground.material.color.set(css('--ground')); slab.material.color.set(css('--slab')); road.material.color.set(css('--road'));
+  }
   var ac = css('--accent');
   markers.forEach(function(m){ m.material.color.set(ac); });
 }
 applyTheme();
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 new MutationObserver(applyTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+/* ===== Estilos visuales del 3D ===== */
+var curStyle = 'marino';
+try { curStyle = localStorage.getItem('gemeloStyle') || 'marino'; } catch (e){}
+var STY = {
+  orig:{},
+  marino:{
+    tone:0.82, shell:{c:0xf3f6f9, m:0.2, r:0.38, e:0x151a1f}, ring:{c:0xc9d3dc, m:0.35, r:0.5}, roof:{c:0x15395c, m:0.45, r:0.35}, plat:{c:0x3b4652, m:0.5, r:0.5}, band:true, dome:true,
+    sky:{light:['#2d7fd8', '#cfe8ff'], dark:['#050b1c', '#1a2b4d']}, ground:{light:['#3f8f3a', '#7d8a98', '#343b44'], dark:['#14301f', '#2a3548', '#1a1f29']},
+    sun:{c:0xfff2dd, i:1.0}, hemi:{sky:0xdfeaff, gr:0x4f5a45, i:0.62}, fog:[650, 1500], env:{sea:true, trees:true, poles:true, clouds:true, hills:true}, wall:0xdfe5ea
+  },
+  industrial:{
+    tone:0.82, shell:{c:0x59656f, m:0.65, r:0.34, e:0x0a0e12}, ring:{c:0x363f48, m:0.6, r:0.4}, roof:{c:0xd5dce2, m:0.4, r:0.4}, plat:{c:0xe0852b, m:0.4, r:0.5}, band:true, dome:true,
+    sky:{light:['#5d93d1', '#f3e7d3'], dark:['#0a0f1d', '#2a2233']}, ground:{light:['#8c8566', '#5f6770', '#30363c'], dark:['#242820', '#2f3640', '#181c22']},
+    sun:{c:0xffe7c4, i:1.05}, hemi:{sky:0xffe9d0, gr:0x504a42, i:0.6}, fog:[650, 1500], env:{sea:false, trees:false, poles:true, clouds:true, hills:true}, wall:0xb8bec4
+  }
+};
+var env = new THREE.Group(); env.visible = false; scene.add(env);
+(function buildEnv(){
+  function part(name, o){ o.userData.part = name; env.add(o); return o; }
+  /* Mar y playa al fondo */
+  var sand = new THREE.Mesh(new THREE.PlaneGeometry(1400, 40), new THREE.MeshStandardMaterial({color:0xe4d3a2, roughness:1}));
+  sand.rotation.x = -Math.PI/2; sand.position.set(0, 0.0, -350); sand.receiveShadow = true; part('sea', sand);
+  var wm = new THREE.MeshStandardMaterial({color:0x1f86c9, roughness:0.22, metalness:0.15}), sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 420), wm);
+  sea.rotation.x = -Math.PI/2; sea.position.set(0, 0.0, -570); part('sea', sea);
+  var foam = new THREE.Mesh(new THREE.PlaneGeometry(1400, 6), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.55}));
+  foam.rotation.x = -Math.PI/2; foam.position.set(0, 0.03, -362); part('sea', foam);
+  /* Muelle */
+  var pier = new THREE.Mesh(new THREE.BoxGeometry(10, 0.8, 120), new THREE.MeshStandardMaterial({color:0x8a7a66, roughness:0.9})); pier.position.set(-100, 0.5, -400); pier.castShadow = true; part('sea', pier);
+  /* Cerros lejanos */
+  [[-420,-720,300,70,0x5f8f72],[-120,-760,380,95,0x4f8068],[250,-730,340,80,0x6a9a7d],[520,-700,260,60,0x5a8a70],[-640,-690,240,55,0x6a9a7d]].forEach(function(h){
+    var m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({color:h[4], roughness:1}));
+    m.scale.set(h[2], h[3], 90); m.position.set(h[0], 0, h[1]); part('hills', m);
+  });
+  /* Árboles */
+  var tr = new THREE.MeshStandardMaterial({color:0x6b4a2f, roughness:1}), l1 = new THREE.MeshStandardMaterial({color:0x1a5e2e, roughness:0.9}), l2 = new THREE.MeshStandardMaterial({color:0x27803f, roughness:0.9});
+  var seed = 7; function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  for (var k = 0; k < 70; k++){
+    var x = (rnd() - 0.5) * 520, z = (rnd() - 0.5) * 520 + 40;
+    if ((Math.abs(x) < 112 && Math.abs(z) < 82) || Math.abs(x + 100) < 14 || z < -300) continue;
+    var g = new THREE.Group(), sc = 0.8 + rnd() * 0.9;
+    var t = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 4, 8), tr); t.position.y = 2; g.add(t);
+    var c1 = new THREE.Mesh(new THREE.ConeGeometry(4.2, 8, 10), l1); c1.position.y = 7; g.add(c1);
+    var c2 = new THREE.Mesh(new THREE.ConeGeometry(3.1, 6.5, 10), l2); c2.position.y = 11; g.add(c2);
+    g.traverse(function(o){ if (o.isMesh){ o.castShadow = true; } });
+    g.scale.setScalar(sc); g.position.set(x, 0, z); part('trees', g);
+  }
+  /* Postes de luz en el perímetro */
+  var pm = new THREE.MeshStandardMaterial({color:0x3a4650, metalness:0.5, roughness:0.5}), lm = new THREE.MeshStandardMaterial({color:0xfff3c4, emissive:0xffe08a, emissiveIntensity:0.9});
+  [[-88,-60],[0,-60],[88,-60],[-88,60],[0,60],[88,60],[92,0]].forEach(function(q){
+    var g = new THREE.Group();
+    var p = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 14, 8), pm); p.position.y = 7; p.castShadow = true; g.add(p);
+    var a = new THREE.Mesh(new THREE.BoxGeometry(3, 0.3, 0.3), pm); a.position.set(1.2, 14, 0); g.add(a);
+    var l = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 0.9), lm); l.position.set(2.4, 13.7, 0); g.add(l);
+    g.position.set(q[0], 0, q[1]); part('poles', g);
+  });
+  /* Nubes */
+  var cc = document.createElement('canvas'); cc.width = cc.height = 128; var cx = cc.getContext('2d'), gr = cx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 128, 128);
+  var ct = new THREE.CanvasTexture(cc);
+  [[-300,260,-500],[-120,300,-560],[120,270,-520],[330,310,-580],[520,280,-480],[-520,290,-450]].forEach(function(q){
+    for (var j = 0; j < 4; j++){
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({map:ct, transparent:true, opacity:0.9, depthWrite:false, fog:false}));
+      sp.scale.set(190 + j * 20, 70 + j * 8, 1); sp.position.set(q[0] + (j - 1.5) * 70, q[1] + (j % 2) * 10, q[2]); part('clouds', sp);
+    }
+  });
+})();
+var wallMeshes = [];
+scene.traverse(function(o){ if (o.isMesh && o.material === concrete) wallMeshes.push(o); });
+var domeGeo = null, coneGeo = null;
+function applyStyle(name){
+  var st = STY[name] || {}; curStyle = STY[name] ? name : 'orig';
+  try { localStorage.setItem('gemeloStyle', curStyle); } catch (e){}
+  var orig = !STY[curStyle] || curStyle === 'orig';
+  var S = orig ? {shell:{c:0xc4ccd2, m:0.35, r:0.5, e:0x232b2f}, ring:{c:0xa9b3ba, m:0.4, r:0.55}, roof:{c:0x9eabb3, m:0.35, r:0.5}, plat:{c:0x7d8a92, m:0.4, r:0.6}, sun:{c:0xffffff, i:0.7}, hemi:{sky:0xffffff, gr:0x4d5a60, i:0.55}, fog:[420, 950], wall:0xb4bbb6} : st;
+  var tone = !orig;
+  renderer.outputEncoding = tone ? THREE.sRGBEncoding : THREE.LinearEncoding;
+  renderer.toneMapping = tone ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = tone ? st.tone : 1;
+  function set(m, v){ m.color.setHex(v.c); m.metalness = v.m; m.roughness = v.r; if (v.e !== undefined) m.emissive.setHex(v.e); }
+  if (!coneGeo && tanks[0]) coneGeo = tanks[0].roof.geometry;
+  if (!domeGeo){
+    var hh = 2.9, Rs = (R * R + hh * hh) / (2 * hh); domeGeo = new THREE.SphereGeometry(Rs, 72, 20, 0, Math.PI * 2, 0, Math.asin(R / Rs)); domeGeo.translate(0, -(Rs - hh), 0);
+  }
+  tanks.forEach(function(t){
+    set(t.mats.shell, S.shell); if (S.shell.e === undefined) t.mats.shell.emissive.setHex(0x000000);
+    set(t.mats.ring, S.ring); set(t.mats.roof, S.roof); set(t.mats.plat, S.plat);
+    t.band.visible = !orig && !!st.band;
+    t.roof.geometry = (!orig && st.dome) ? domeGeo : coneGeo; t.roof.position.y = BASE + H + ((!orig && st.dome) ? 0 : 1.2);
+  });
+  hemi.color.setHex(S.hemi.sky); hemi.groundColor.setHex(S.hemi.gr); hemi.intensity = S.hemi.i; sun.color.setHex(S.sun.c); sun.intensity = S.sun.i;
+  scene.fog.near = S.fog[0]; scene.fog.far = S.fog[1];
+  wallMeshes.forEach(function(m){ m.material.color.setHex(S.wall); });
+  env.visible = !orig; env.children.forEach(function(o){ o.visible = !orig && !!st.env[o.userData.part]; });
+  scene.traverse(function(o){ if (o.material){ (Array.isArray(o.material) ? o.material : [o.material]).forEach(function(m){ m.needsUpdate = true; }); } });
+  applyTheme();
+  var sel = document.getElementById('styleSel'); if (sel) sel.value = curStyle;
+}
+applyStyle(curStyle);
 
 /* Vistas */
 var views = {
@@ -935,7 +1071,7 @@ function refresh(){
     row.querySelector('.pc').textContent = pctText(l) + ' %';
     var al = alarmOf(i);
     row.classList.toggle('alarm', al.length > 0);
-    row.querySelector('.sub').textContent = (types[i] !== null ? OILS[types[i]].s + ' · ' : '') + NF0.format(tons) + ' t · ' + NF0.format(litersOf(tons)) + ' L · ' + tempText(i) + (al.length ? ' · ' + al.join(', ') : '');
+    row.querySelector('.sub').textContent = (types[i] !== null ? oilTxt(i) + ' · ' : '') + NF0.format(tons) + ' t · ' + NF0.format(litersOf(tons)) + ' L · ' + tempText(i) + (al.length ? ' · ' + al.join(', ') : '');
   });
   var occ = total/(CAP*N)*100;
   document.getElementById('kTons').textContent = NF0.format(total) + ' t';
@@ -947,7 +1083,7 @@ function refresh(){
 
   var tons = levels[sel]/100*CAP, hProd = levels[sel]/100*nomH();
   kv(document.getElementById('kvSel'), [
-    ['Tipo de aceite', types[sel] !== null ? OILS[types[sel]].n : 'Sin producto'],
+    ['Tipo de aceite', types[sel] !== null ? OILS[types[sel]].n + (recipe[sel] ? ' · receta ' + recipe[sel] : '') : 'Sin producto'],
     ['Producto', NF0.format(tons) + ' t'],
     ['Volumen', NF0.format(tons/rho) + ' m³'],
     ['Litros', NF0.format(litersOf(tons)) + ' L'],
@@ -1199,7 +1335,11 @@ function lotCode(kind, n){
   return (kind === 'out' ? 'D' : 'L') + y + m + dd + '-' + ('00' + n).slice(-3);
 }
 function addRecord(o, status, detail, tons){
-  records.unshift({ts:o.ts, dir:o.dir, lot:o.lot, truck:o.truck, oil:o.oil, tank:o.tank, req:o.tons, tons:tons || 0, temp:o.temp, q:o.q || null, status:status, detail:detail || ''});
+  var parts = [];
+  if (o.dir === 'out' && o.client){ parts.push('Cliente: ' + o.client, 'Destino: ' + o.addr); if (o.src) parts.push('Origen: ' + o.src); }
+  if (o.special) parts.push('Receta especial: ' + o.recipe);
+  if (detail) parts.push(detail);
+  records.unshift({ts:o.ts, dir:o.dir, lot:o.lot, truck:o.truck, oil:o.oil, tank:o.tank, req:o.tons, tons:tons || 0, temp:o.temp, q:o.q || null, status:status, detail:parts.join(' · ')});
   gsQueue('mov', records[0]);
   if (records.length > 500) records.length = 500;
 }
@@ -1239,7 +1379,8 @@ function validar(o){
     if (o.tons > ton) return 'Rechazado: el stock de ' + names[i] + ' es ' + NF0.format(ton) + ' t';
     return '';
   }
-  if (levels[i] > 0.0005 && types[i] !== null && types[i] !== o.oil) return 'Rechazado: ' + names[i] + ' contiene ' + OILS[types[i]].s.toLowerCase() + '; no se mezcla con ' + OILS[o.oil].s.toLowerCase();
+  if (o.special && !o.recipe) return 'Rechazado: indica el cliente de la receta especial';
+  if (levels[i] > 0.0005 && types[i] !== null && types[i] !== o.oil && !o.special) return 'Rechazado: ' + names[i] + ' solo almacena ' + OILS[types[i]].s.toLowerCase() + '; no admite ' + OILS[o.oil].s.toLowerCase() + ' salvo receta especial de cliente';
   if (levels[i] >= LV_HI) return 'Rechazado: ' + names[i] + ' tiene nivel alto (' + pctText(levels[i]) + ' %)';
   if (o.tons > util) return 'Rechazado: capacidad útil libre en ' + names[i] + ' es ' + NF0.format(Math.max(0, util)) + ' t (máx. ' + LV_MAX + ' %)';
   if (o.q.acid > Q.acid) return 'Rechazado: índice de acidez ' + NF1.format(o.q.acid) + ' mg KOH/g sobre el límite (' + NF1.format(Q.acid) + ')';
@@ -1270,7 +1411,7 @@ function descargar(dt, o, i){
   if (d >= room){ d = room; trip = true; }
   after = tonsNow + d;
   temps[i] = tonsNow < 1 ? o.temp : (temps[i] * tonsNow + o.temp * d) / after;
-  levels[i] = after / CAP * 100; plc.delivered += d; applyLevel(i); types[i] = o.oil; compIn(i, o, d); drawLabel(i);
+  levels[i] = after / CAP * 100; plc.delivered += d; applyLevel(i); if (types[i] === null || !o.special) types[i] = o.oil; if (o.special) recipe[i] = o.recipe; compIn(i, o, d); drawLabel(i);
   if (trip){ plc.note = 'Corte por nivel alto-alto (' + LV_MAX + ' %)'; plc.tripped = true; go('CIERRE'); }
   else if (plc.delivered >= o.tons - 1e-6) go('CIERRE');
 }
@@ -1309,7 +1450,10 @@ function plcSend(){
   if (!isFinite(tons) || tons <= 0){ setMsg('Ingresa una cantidad válida en toneladas', true); renderPlc(); return; }
   if (!isFinite(temp)){ setMsg('Ingresa la temperatura de llegada', true); renderPlc(); return; }
   if (!isFinite(q.acid) || !isFinite(q.per) || !isFinite(q.hum)){ setMsg('Completa el análisis de laboratorio (pestaña Calidad del lote)', true); renderPlc(); return; }
-  launch({dir:'in', ts:new Date(), lot:lotCode('in', ++lotSeq), oil:+document.getElementById('fOil').value, tank:tank, tons:tons, truck:id, temp:temp, q:q,
+  var lot = document.getElementById('fLot').value.trim().toUpperCase(), special = document.getElementById('fSpecial').checked, rc = document.getElementById('fRecipe').value.trim();
+  if (lot && records.some(function(r){ return r.lot === lot; })){ setMsg('El lote ' + lot + ' ya está registrado', true); renderPlc(); return; }
+  if (!lot) lot = lotCode('in', ++lotSeq);
+  launch({dir:'in', ts:new Date(), lot:lot, special:special, recipe:special ? rc : '', oil:+document.getElementById('fOil').value, tank:tank, tons:tons, truck:id, temp:temp, q:q,
     dur:(mode === 'real' ? tons / RATE_TH * 3600 : AUTO_S), mode:mode});
 }
 function plcSendOut(){
@@ -1319,7 +1463,13 @@ function plcSendOut(){
   var id = document.getElementById('fDTruck').value.trim() || 'CT-0000';
   var mode = document.getElementById('fSpeed').value;
   if (!isFinite(tons) || tons <= 0){ setMsg('Ingresa una cantidad válida en toneladas', true); renderPlc(); return; }
-  launch({dir:'out', ts:new Date(), lot:lotCode('out', ++lotSeq), oil:(types[tank] !== null ? types[tank] : 0), tank:tank, tons:tons, truck:id, temp:temps[tank], q:null,
+  var cl = document.getElementById('fDClient').value.trim(), ad = document.getElementById('fDAddr').value.trim(), lot = document.getElementById('fDLot').value.trim().toUpperCase();
+  if (!cl){ setMsg('Indica el cliente del despacho', true); renderPlc(); return; }
+  if (!ad){ setMsg('Indica la dirección de despacho', true); renderPlc(); return; }
+  if (lot && records.some(function(r){ return r.lot === lot; })){ setMsg('El lote ' + lot + ' ya está registrado', true); renderPlc(); return; }
+  if (!lot) lot = lotCode('out', ++lotSeq);
+  var src = [], rem = tons; comp[tank].forEach(function(e){ if (rem > 1e-9){ src.push(e.lot); rem -= e.tons; } });
+  launch({dir:'out', ts:new Date(), lot:lot, client:cl, addr:ad, src:src.join(', '), oil:(types[tank] !== null ? types[tank] : 0), tank:tank, tons:tons, truck:id, temp:temps[tank], q:null,
     dur:(mode === 'real' ? tons / RATE_TH * 3600 : AUTO_S), mode:mode});
 }
 function plcEstop(){
@@ -1343,8 +1493,9 @@ function plcRestart(){
   renderPlc(); drawPlc();
 }
 function simReset(){
+  try { localStorage.removeItem(SNAP); snapLast = ''; } catch (e){}
   plcRestart();
-  for (var i = 0; i < N; i++){ levels[i] = 0; types[i] = null; comp[i] = []; temps[i] = T_AMB; flows[i] = 0; applyLevel(i, true); }
+  for (var i = 0; i < N; i++){ levels[i] = 0; types[i] = null; recipe[i] = null; comp[i] = []; temps[i] = T_AMB; flows[i] = 0; applyLevel(i, true); }
   records = []; alarms = []; alarmActive = {}; lotSeq = 0; simClock = 0; histAcc = 0; hist = {t:[], v:[]}; plc.order = null; plc.delivered = 0;
   setMsg('Silos vacíos y registros en cero', false);
   refresh(); renderPlc(); drawPlc();
@@ -1499,7 +1650,7 @@ function renderPlc(){
   var m = document.getElementById('plcMsg'); m.textContent = plc.msg; m.classList.toggle('bad', plc.msgBad);
   var m2 = document.getElementById('plcMsg2'); m2.textContent = plc.msg; m2.classList.toggle('bad', plc.msgBad);
   var b = busy();
-  ['fTank', 'fOil', 'fTons', 'fTruck', 'fTemp', 'fAcid', 'fPer', 'fHum', 'plcSend', 'fDTank', 'fDTons', 'fDTruck', 'dspSend'].forEach(function(id){ document.getElementById(id).disabled = b; });
+  ['fTank', 'fOil', 'fLot', 'fSpecial', 'fRecipe', 'fDLot', 'fDClient', 'fDAddr', 'fTons', 'fTruck', 'fTemp', 'fAcid', 'fPer', 'fHum', 'plcSend', 'fDTank', 'fDTons', 'fDTruck', 'dspSend'].forEach(function(id){ document.getElementById(id).disabled = b; });
   var chip = document.getElementById('simChip');
   chip.hidden = !(b || st === 'FALLA');
   chip.textContent = names[S.tank] + ' · ' + pctText(levels[S.tank]) + ' % · ' + stLabel(st);
@@ -1578,7 +1729,7 @@ function renderReg(){
   var f = qFilter.toLowerCase(), rows = records.filter(function(r){ return !f || recText(r).indexOf(f) >= 0; }), h;
   $('regNote').textContent = csvMsg || (records.length + ' movimiento(s)' + (f ? ' · filtro: "' + qFilter + '" → ' + rows.length : ''));
   if (!rows.length) h = '<div class="empty">' + (records.length ? 'Sin resultados' : 'Sin movimientos todavía') + '</div>';
-  else h = '<table class="tb"><tr><th>Fecha y hora</th><th>Tipo</th><th>Lote</th><th>Camión</th><th>Aceite</th><th>Silo</th><th>t</th><th>Estado</th></tr>' + rows.slice(0, 60).map(function(r){
+  else h = '<table class="tb"><tr><th>Fecha y hora</th><th>Tipo</th><th>Lote</th><th>Camión</th><th>Aceite</th><th>Silo</th><th>t</th><th>Estado</th></tr>' + rows.slice(0, 300).map(function(r){
     return '<tr><td>' + fmtStamp(r.ts) + '</td><td>' + (r.dir === 'out' ? 'Despacho' : 'Recepción') + '</td><td>' + r.lot + '</td><td>' + esc(r.truck) + '</td><td>' + OILS[r.oil].m + '</td><td>' + names[r.tank] +
       '</td><td class="n">' + NF1.format(r.tons) + '</td><td>' + tagFor(r.status) + (r.detail ? '<br><small style="color:var(--muted)">' + esc(r.detail) + '</small>' : '') + '</td></tr>';
   }).join('') + '</table>';
@@ -1696,7 +1847,7 @@ function gsRender(){
   if (!$('gsState')) return;
   var st = GS.on ? 'conectado' : 'sin conectar';
   setText($('gsState'), st);
-  $('gsConn').disabled = GS.on; $('gsOff').disabled = !GS.on; $('gsSend').disabled = !GS.on || !GS.q.length || GS.busy; $('gsAuto').disabled = !GS.on;
+  $('gsConn').disabled = GS.on; $('gsOff').disabled = !GS.on; $('gsSend').disabled = !GS.on || !GS.q.length || GS.busy; $('gsAuto').disabled = !GS.on; $('gsLoad').disabled = !GS.on || GS.busy;
   $('gsAuto').setAttribute('aria-pressed', GS.auto ? 'true' : 'false');
   setText($('gsInfo'), GS.err || (GS.on ? (GS.mode === 'web' ? 'Apps Script · ' : 'Conector · ') + GS.sent + ' fila(s) enviadas · ' + GS.q.length + ' pendiente(s)' + (GS.auto ? '' : ' · envío automático apagado') : 'Elige la opción A o B, pega los datos y pulsa Conectar.'));
   var lk = $('gsLink'); lk.hidden = GS.mode !== 'mcp' || !GS.id; if (!lk.hidden) lk.href = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(GS.id) + '/edit';
@@ -1741,6 +1892,88 @@ async function gsFlush(force){
   }
   GS.busy = false; gsRender();
 }
+function recipeOf(d){ var m = /Receta especial: ([^·]+?)(?: · |$)/.exec(d || ''); return m ? m[1].trim() : ''; }
+function putIn(r){
+  compIn(r.tank, r, r.tons);
+  var rc = recipeOf(r.detail);
+  if (types[r.tank] === null || !rc) types[r.tank] = r.oil;
+  if (rc) recipe[r.tank] = rc;
+}
+/* Restaurar el estado desde la hoja */
+function gsNum(v){
+  if (typeof v === 'number') return v;
+  var t = String(v == null ? '' : v).trim(); if (!t) return 0;
+  var x = parseFloat(t.indexOf(',') >= 0 || /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t);
+  return isNaN(x) ? 0 : x;
+}
+function gsTs(v){
+  if (typeof v === 'number'){ var d = new Date(Math.round((v - 25569) * 86400000)); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()); }
+  var t = String(v || ''), m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d))?/.exec(t);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  m = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})[ ,]+(\d{1,2}):(\d\d)(?::(\d\d))?/.exec(t);
+  return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)) : null;
+}
+async function gsRead(){
+  if (GS.mode === 'web'){
+    var r = await fetch(GS.url + (GS.url.indexOf('?') < 0 ? '?' : '&') + 'action=read'), j = await r.json();
+    if (!j || !j.ok || !j.mov) throw Object.assign(new Error('versión antigua del script'), {code:'web_old'});
+    return {mov:j.mov, al:j.al || []};
+  }
+  var a = await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Movimientos!A2:N'}, {cache:false});
+  var b = await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Alarmas!A2:E'}, {cache:false});
+  var va = a.payload && a.payload.values, vb = b.payload && b.payload.values;
+  return {mov:va || [], al:vb || []};
+}
+function gsRestore(data){
+  var rows = [], k, i;
+  data.mov.forEach(function(c){
+    var ts = gsTs(c[0]), tank = parseInt(String(c[5] || '').replace(/\D/g, ''), 10) - 1, oil = -1;
+    for (k = 0; k < OILS.length; k++) if (OILS[k].s === c[4]) oil = k;
+    if (!ts || !(tank >= 0 && tank < N)) return;
+    rows.push({ts:ts, dir:c[1] === 'Despacho' ? 'out' : 'in', lot:String(c[2] || ''), truck:String(c[3] || ''), oil:oil < 0 ? 0 : oil, tank:tank, req:gsNum(c[6]), tons:gsNum(c[7]), temp:gsNum(c[8]),
+      q:(c[9] !== '' && c[9] != null) ? {acid:gsNum(c[9]), per:gsNum(c[10]), hum:gsNum(c[11])} : null, status:String(c[12] || 'Conforme'), detail:String(c[13] || ''), gs:true});
+  });
+  rows.sort(function(a, b){ return a.ts - b.ts; });
+  levels = []; types = []; comp = []; recipe = [];
+  for (i = 0; i < N; i++){ levels.push(0); types.push(null); comp.push([]); recipe.push(null); }
+  var seq = 0;
+  rows.forEach(function(r){
+    var n = parseInt(String(r.lot).split('-')[1], 10); if (n > seq) seq = n;
+    if (r.status === 'Rechazada' || r.tons <= 0) return;
+    if (r.dir === 'in') putIn(r);
+    else compOut(r.tank, r.tons);
+  });
+  for (i = 0; i < N; i++){
+    var t = 0; comp[i].forEach(function(e){ t += e.tons; });
+    levels[i] = Math.min(100, t / CAP * 100); if (levels[i] < 0.0005) types[i] = null;
+    temps[i] = levels[i] > 0 ? T_SET : T_AMB;
+  }
+  records = rows.slice().reverse(); if (records.length > 500) records.length = 500;
+  lotSeq = seq; alarms = []; alarmActive = {};
+  data.al.slice().sort(function(a, b){ return (gsTs(a[0]) || 0) - (gsTs(b[0]) || 0); }).forEach(function(c){
+    var ts = gsTs(c[0]); if (!ts) return;
+    var cause = String(c[2] || '');
+    alarms.unshift({id:++alarmId, ts:ts, who:String(c[1] || ''), cause:cause, sev:(cause.indexOf('crítica') >= 0 || cause === 'Nivel alto') ? 'crit' : 'warn', ack:String(c[4] || '') === 'Sí', active:false, cleared:null, gs:true});
+  });
+  if (alarms.length > 150) alarms.length = 150;
+  for (i = 0; i < N; i++) applyLevel(i, true);
+  select(sel);
+  return rows.length;
+}
+async function gsLoad(){
+  if (GS.busy) return;
+  GS.busy = true; GS.err = ''; gsRender();
+  try {
+    var unsent = records.filter(function(r){ return !r.gs; }).length;
+    if (unsent){ GS.busy = false; await gsFlush(true); GS.busy = true; }
+    var data = await gsRead(), n = gsRestore(data);
+    GS.msg = 'Cargadas ' + n + ' fila(s) de la hoja';
+  } catch (e){
+    GS.err = e && e.code === 'web_old' ? 'Tu script de Apps Script es la versión antigua y no sabe leer. Pega el código nuevo y publica una nueva versión.' : gsErr(e);
+    gsAlert(GS.err);
+  }
+  GS.busy = false; gsRender();
+}
 function gsGoOn(){
   GS.on = true; GS.err = '';
   records.slice().reverse().forEach(function(r){ gsQueue('mov', r); });
@@ -1754,11 +1987,19 @@ async function gsConnect(){
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(url)){ GS.err = 'La URL debe ser la de la aplicación web de Apps Script (termina en /exec).'; gsRender(); return; }
     GS.mode = 'web'; GS.url = url;
     try { localStorage.setItem('gsUrl', url); } catch (e){}
+    var step = 'red';
     try {
-      var r = await fetch(url), j = await r.json();
-      if (!j || !j.ok) throw new Error('sin respuesta ok');
-      gsGoOn();
-    } catch (e){ GS.on = false; GS.err = 'No se pudo hablar con el script. Revisa que esté implementado como aplicación web con acceso para «Cualquier persona».'; gsAlert(GS.err); gsRender(); }
+      var r = await fetch(url); step = 'lectura';
+      var txt = await r.text(), j = null; try { j = JSON.parse(txt); } catch (x){}
+      if (!j || !j.ok){ step = 'formato'; throw new Error(r.status + ''); }
+      gsGoOn(); if (!records.length && !alarms.length) gsLoad();
+    } catch (e){
+      GS.on = false;
+      GS.err = step === 'red'
+        ? 'No llegó al script (' + ((e && e.message) || 'red') + '). En la implementación, «Quién tiene acceso» debe ser «Cualquier persona», no «Solo yo». Prueba abrir la URL en otra pestaña: debe mostrar {"ok":true}.'
+        : 'El script respondió, pero no con el código esperado. Pega de nuevo el código, y en Implementar → Administrar implementaciones → Editar, elige «Nueva versión».';
+      gsAlert(GS.err); gsRender();
+    }
     return;
   }
   if (!GS.mcp && window.claude && window.claude.use){ GS.wait = true; gsRender(); await gsResolve(8); }
@@ -1768,7 +2009,7 @@ async function gsConnect(){
   try { localStorage.setItem('gsId', id); } catch (e){}
   try {
     await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Movimientos!A1:A1'}, {cache:false});
-    gsGoOn();
+    gsGoOn(); if (!records.length && !alarms.length) gsLoad();
   } catch (e){ GS.on = false; GS.err = gsErr(e); gsAlert(GS.err); gsRender(); }
 }
 function gsOff(){ GS.on = false; GS.q = []; GS.err = ''; gsRender(); }
@@ -1786,25 +2027,125 @@ function parseCsv(t){
   if (f !== '' || r.length){ r.push(f); rows.push(r); }
   return rows;
 }
-function importCsv(text){
-  var rows = parseCsv(text), n = 0, dup = 0, bad = 0, seen = {};
+/* Importación multiformato */
+var IMP_COLS = [['fecha','hora','date','timestamp','datetime'], ['tipo','movimiento','type','operacion','operación'], ['lote','lot'], ['camion','camión','patente','guia','guía','truck'], ['aceite','producto','oil'], ['silo','estanque','tanque','tank'],
+  ['solicitado','requested'], ['real','toneladas','ton','tons','cantidad','peso'], ['temperatura','temp'], ['acidez','acid'], ['peroxido','peróxido','peroxidos','peróxidos','per'], ['humedad','hum'], ['estado','status'], ['detalle','observacion','observación','nota']];
+function impKey(h){ return String(h == null ? '' : h).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, '').replace(/[^a-z0-9 ]/g, ' ').trim(); }
+function impMap(head){
+  var map = [], used = {}, ok = 0;
+  head.forEach(function(h, j){
+    var k = impKey(h), found = -1;
+    IMP_COLS.forEach(function(al, c){ if (found < 0 && !used[c] && al.some(function(a){ a = impKey(a); return k === a || k.indexOf(a + ' ') === 0 || k.indexOf(' ' + a) > 0 || (a.length > 4 && k.indexOf(a) === 0); })) found = c; });
+    if (found >= 0){ used[found] = 1; ok++; }
+    map[j] = found;
+  });
+  return ok >= 3 ? map : null;
+}
+function impRows(grid){
+  if (!grid.length) return [];
+  var map = impMap(grid[0].map(String)), body = map ? grid.slice(1) : grid.slice(1), out = [];
+  if (!map){ map = grid[0].map(function(x, j){ return j; }); }
+  body.forEach(function(r){ var o = []; r.forEach(function(v, j){ if (map[j] >= 0 && map[j] != null) o[map[j]] = v; }); for (var c = 0; c < 14; c++) if (o[c] === undefined) o[c] = ''; out.push(o); });
+  return out;
+}
+function impDelim(t){
+  var line = (t.split(/\r?\n/).filter(Boolean)[0] || ''), best = ';', n = -1;
+  [';', '\t', ',', '|'].forEach(function(d){ var c = line.split(d).length; if (c > n){ n = c; best = d; } });
+  return best;
+}
+function impParse(t, d){
+  t = t.replace(/^﻿/, ''); var rows = [], r = [], f = '', q = false, i, c;
+  for (i = 0; i < t.length; i++){
+    c = t[i];
+    if (q){ if (c === '"'){ if (t[i + 1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === d){ r.push(f); f = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && t[i + 1] === '\n') i++; r.push(f); f = ''; if (r.length > 1 || r[0] !== '') rows.push(r); r = []; }
+    else f += c;
+  }
+  if (f !== '' || r.length){ r.push(f); rows.push(r); }
+  return rows;
+}
+function impFromJson(t){
+  var j = JSON.parse(t.replace(/^﻿/, ''));
+  if (!Array.isArray(j)) j = j.movimientos || j.records || j.rows || j.data || [];
+  if (!j.length) return [];
+  if (Array.isArray(j[0])) return j;
+  var keys = []; j.forEach(function(o){ Object.keys(o).forEach(function(k){ if (keys.indexOf(k) < 0) keys.push(k); }); });
+  return [keys].concat(j.map(function(o){ return keys.map(function(k){ return o[k]; }); }));
+}
+function impXlsx(buf, done, fail){
+  function go(){
+    try {
+      var wb = XLSX.read(buf, {type:'array', cellDates:true}), ws = wb.Sheets[wb.SheetNames[0]];
+      done(XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''}));
+    } catch (e){ fail('No se pudo leer el Excel.'); }
+  }
+  if (window.XLSX) return go();
+  var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  sc.onload = go; sc.onerror = function(){ fail('Para leer Excel hace falta conexión a internet (o guarda el archivo como CSV).'); };
+  document.head.appendChild(sc);
+}
+function impAnyTs(v){
+  if (v instanceof Date) return isNaN(v) ? null : v;
+  if (typeof v === 'number') return gsTs(v);
+  var t = String(v || '').trim(), m = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T ,]+(\d{1,2}):(\d\d)(?::(\d\d))?)?/.exec(t);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+  m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})(?:[T ,]+(\d{1,2}):(\d\d)(?::(\d\d))?)?/.exec(t);
+  if (m){ var y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)); }
+  return null;
+}
+function impOil(v){
+  var k = impKey(v), i;
+  if (!k) return 0;
+  for (i = 0; i < OILS.length; i++) if (impKey(OILS[i].s) === k || impKey(OILS[i].m) === k) return i;
+  var al = [['cuerpo', 'estandar', 'anchoveta', 'sardina', 'jurel'], ['bacalao', 'higado'], ['krill'], ['salmon']];
+  for (i = 0; i < al.length; i++) if (al[i].some(function(a){ return k.indexOf(a) >= 0; })) return i;
+  return 0;
+}
+function importAny(text, name){
+  var grid;
+  try {
+    if (/^\s*[\[{]/.test(text)) grid = impFromJson(text); else grid = impParse(text, impDelim(text));
+  } catch (e){ setText($('impNote'), 'El archivo no tiene un formato válido (' + (e.message || 'error') + ').'); return; }
+  importGrid(impRows(grid));
+}
+function importCsv(text){ importAny(text); }
+function importGrid(rows){
+  var n = 0, dup = 0, bad = 0, seen = {}, fresh = [], apply = !!($('impApply') && $('impApply').checked), full = 0;
   records.forEach(function(r){ seen[r.lot + '|' + r.ts.getTime() + '|' + r.tank] = 1; });
-  var nm = function(v){ var x = parseFloat(String(v).replace(',', '.')); return isNaN(x) ? 0 : x; };
-  rows.slice(1).forEach(function(c){
-    var m = /(\d\d)-(\d\d)-(\d{4})\s+(\d\d):(\d\d)(?::(\d\d))?/.exec(c[0] || ''), tank = parseInt(String(c[5] || '').replace(/\D/g, ''), 10) - 1, oil = -1, k;
-    for (k = 0; k < OILS.length; k++) if (OILS[k].s === c[4]) oil = k;
-    if (!m || !(tank >= 0 && tank < N)){ bad++; return; }
-    var ts = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)), key = (c[2] || '') + '|' + ts.getTime() + '|' + tank;
+  var nm = gsNum;
+  rows.forEach(function(c){
+    var ts = impAnyTs(c[0]), tank = parseInt(String(c[5] || '').replace(/\D/g, ''), 10) - 1, oil = impOil(c[4]);
+    if (!ts || !(tank >= 0 && tank < N)){ bad++; return; }
+    var isOut = /desp|sal|out/i.test(impKey(c[1])), key = (c[2] || '') + '|' + ts.getTime() + '|' + tank;
     if (seen[key]){ dup++; return; }
     seen[key] = 1;
-    records.push({ts:ts, dir:c[1] === 'Despacho' ? 'out' : 'in', lot:c[2] || '', truck:c[3] || '', oil:oil < 0 ? 0 : oil, tank:tank, req:nm(c[6]), tons:nm(c[7]), temp:nm(c[8]),
-      q:(c[9] || c[10] || c[11]) ? {acid:nm(c[9]), per:nm(c[10]), hum:nm(c[11])} : null, status:c[12] || 'Conforme', detail:c[13] || '', gs:true});
+    var rec = {ts:ts, dir:isOut ? 'out' : 'in', lot:String(c[2] || lotCode(isOut ? 'D' : 'L', ++lotSeq)), truck:String(c[3] || ''), oil:oil, tank:tank, req:nm(c[6]) || nm(c[7]), tons:nm(c[7]) || nm(c[6]), temp:nm(c[8]),
+      q:(c[9] || c[10] || c[11]) ? {acid:nm(c[9]), per:nm(c[10]), hum:nm(c[11])} : null, status:String(c[12] || 'Conforme'), detail:String(c[13] || ''), gs:!apply};
+    records.push(rec); fresh.push(rec);
     n++;
   });
+  if (apply){
+    fresh.slice().sort(function(a, b){ return a.ts - b.ts; }).forEach(function(r){
+      var ok = r.status !== 'Rechazada' && r.tons > 0 && !(r.dir === 'in' && types[r.tank] !== null && types[r.tank] !== r.oil && !recipeOf(r.detail)) && !(r.dir === 'in' && comp[r.tank].reduce(function(a, e){ return a + e.tons; }, 0) + r.tons > CAP + 0.01);
+      if (!ok){ r.gs = true; full++; return; }
+      if (r.dir === 'in') putIn(r); else compOut(r.tank, r.tons);
+      var m = parseInt(String(r.lot).split('-')[1], 10); if (m > lotSeq) lotSeq = m;
+      gsQueue('mov', r);
+    });
+    for (var i = 0; i < N; i++){
+      var t = 0; comp[i].forEach(function(e){ t += e.tons; });
+      levels[i] = Math.min(100, t / CAP * 100); if (levels[i] < 0.0005) types[i] = null; else if (temps[i] < T_SET - 1) temps[i] = T_SET;
+      applyLevel(i, true);
+    }
+    select(sel); gsFlush(true);
+  }
   records.sort(function(a, b){ return b.ts - a.ts; }); if (records.length > 500) records.length = 500;
-  renderReg(); setText($('impNote'), n + ' fila(s) importadas' + (dup ? ' · ' + dup + ' repetidas omitidas' : '') + (bad ? ' · ' + bad + ' no válidas' : '') + '. Las importadas no se envían a Sheets.');
+  renderReg(); setText($('impNote'), n + ' fila(s) importadas' + (apply ? ' y aplicadas al modelo' + (full ? ' (' + full + ' omitidas por silo lleno u otro aceite)' : '') : '') + (dup ? ' · ' + dup + ' repetidas omitidas' : '') + (bad ? ' · ' + bad + ' no válidas' : '') + (apply ? '. Se envían a Sheets.' : '. Las importadas no se envían a Sheets.'));
 }
 async function gsResolve(tries){
+  if (!(window.claude && window.claude.use)) tries = 0;
   for (var i = 0; i < tries && !GS.mcp; i++){
     try {
       if (window.claude && window.claude.use){
@@ -1817,11 +2158,43 @@ async function gsResolve(tries){
   }
   GS.wait = false; gsRender();
 }
+/* Guardado local: el estado sobrevive a recargar la página */
+var SNAP = 'gemeloSilos_v1', snapLast = '';
+function snapSave(){
+  try {
+    var o = {levels:levels, types:types, recipe:recipe, temps:temps, lotSeq:lotSeq, sel:sel,
+      comp:comp.map(function(c){ return c.map(function(e){ return {lot:e.lot, oil:e.oil, tons:e.tons, ts:+e.ts}; }); }),
+      records:records.slice(0, 500).map(function(r){ var x = {}; for (var k in r) x[k] = r[k]; x.ts = +r.ts; return x; }),
+      alarms:alarms.slice(0, 150).map(function(a){ var x = {}; for (var k in a) x[k] = a[k]; x.ts = +a.ts; x.cleared = a.cleared ? +a.cleared : null; return x; })}, t = JSON.stringify(o);
+    if (t !== snapLast){ localStorage.setItem(SNAP, t); snapLast = t; }
+  } catch (e){}
+}
+function snapLoad(){
+  try {
+    var t = localStorage.getItem(SNAP); if (!t) return false;
+    var o = JSON.parse(t), i;
+    if (!o.records || !o.records.length) return false;
+    levels = o.levels; types = o.types; recipe = o.recipe || [null, null, null, null, null, null]; temps = o.temps; lotSeq = o.lotSeq || 0;
+    comp = o.comp.map(function(c){ return c.map(function(e){ e.ts = new Date(e.ts); return e; }); });
+    records = o.records.map(function(r){ r.ts = new Date(r.ts); return r; });
+    alarms = (o.alarms || []).map(function(a){ a.ts = new Date(a.ts); a.cleared = a.cleared ? new Date(a.cleared) : null; a.active = false; return a; });
+    alarmActive = {}; alarmId = alarms.reduce(function(m, a){ return Math.max(m, a.id || 0); }, 0);
+    for (i = 0; i < N; i++) applyLevel(i, true);
+    select(o.sel || 0); snapLast = t; return true;
+  } catch (e){ return false; }
+}
+(function(){
+  $('fSpecial').addEventListener('change', function(){ $('fRecipeW').hidden = !this.checked; });
+  snapLoad();
+  setInterval(snapSave, 4000);
+  window.addEventListener('pagehide', snapSave);
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) snapSave(); });
+})();
 (function(){
   try { var sv = localStorage.getItem('gsId'), su = localStorage.getItem('gsUrl'); if (sv){ GS.id = sv; $('gsId').value = sv; } if (su) $('gsUrl').value = su; } catch (e){}
   gsRender();
   setInterval(gsFlush, 3000);
-  gsResolve(30);
+  gsResolve(30).then(function(){ if (!GS.on && (($('gsUrl').value || '').trim() || (GS.id && GS.mcp))) gsConnect(); });
 })();
 
 /* CSV */
@@ -1896,15 +2269,27 @@ setInterval(function(){
   dEl.addEventListener('change', function(){ select(+dEl.value); });
   $('plcForm').addEventListener('submit', function(e){ e.preventDefault(); plcSend(); });
   $('dspForm').addEventListener('submit', function(e){ e.preventDefault(); plcSendOut(); });
-  [['plcStop', plcEstop], ['plcStop2', plcEstop], ['plcRestart', plcRestart], ['plcRestart2', plcRestart], ['bReset', simReset], ['bCsv', exportCsv], ['csvDl', exportCsv], ['csvCp', copyCsv], ['csvDl2', exportCsv], ['csvCp2', copyCsv], ['gsConn', gsConnect], ['gsOff', gsOff], ['gsSend', function(){ gsFlush(true); }],
+  [['plcStop', plcEstop], ['plcStop2', plcEstop], ['plcRestart', plcRestart], ['plcRestart2', plcRestart], ['bReset', simReset], ['bCsv', exportCsv], ['csvDl', exportCsv], ['csvCp', copyCsv], ['csvDl2', exportCsv], ['csvCp2', copyCsv], ['gsConn', gsConnect], ['gsOff', gsOff], ['gsLoad', gsLoad], ['gsSend', function(){ gsFlush(true); }],
     ['gsCopyCode', function(){ var t = $('gsCode').textContent, ok = false; try { var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); document.body.removeChild(ta); } catch (e){} $('gsCopyCode').textContent = ok ? 'Código copiado' : 'No se pudo copiar; selecciónalo a mano'; }],
     ['gsAuto', function(){ GS.auto = !GS.auto; gsRender(); }]].forEach(function(p){ $(p[0]).addEventListener('click', p[1]); });
   $('fTons').addEventListener('input', updInfo);
+  $('styleSel').addEventListener('change', function(){ applyStyle(this.value); });
   $('fSet').addEventListener('input', function(){ var v = parseFloat(this.value); if (isFinite(v)) T_SET = Math.min(25, Math.max(15, v)); });
   $('fAmb').addEventListener('input', function(){ var v = parseFloat(this.value); if (isFinite(v)) T_AMB = Math.min(45, Math.max(0, v)); });
   $('thermal').addEventListener('click', function(e){ var b = e.target.closest('button[data-i]'); if (!b) return; var i = +b.dataset.i; coil[i] = coil[i] === 'auto' ? 'off' : 'auto'; renderThermal(); });
   $('alarmList').addEventListener('click', function(e){ var b = e.target.closest('button[data-id]'); if (!b) return; alarms.forEach(function(a){ if (a.id === +b.dataset.id) a.ack = true; }); renderAlarms(); updBadge(); });
-  $('impF').addEventListener('change', function(){ var f = this.files && this.files[0], inp = this; if (!f) return; var rd = new FileReader(); rd.onload = function(){ importCsv(String(rd.result)); inp.value = ''; }; rd.onerror = function(){ setText($('impNote'), 'No se pudo leer el archivo.'); }; rd.readAsText(f, 'utf-8'); });
+  $('impF').addEventListener('change', function(){
+    var f = this.files && this.files[0], inp = this, rd = new FileReader(), say = function(m){ setText($('impNote'), m); };
+    if (!f) return;
+    rd.onerror = function(){ say('No se pudo leer el archivo.'); };
+    if (/\.xlsx?$/i.test(f.name)){ rd.onload = function(){ impXlsx(rd.result, function(g){ importGrid(impRows(g)); inp.value = ''; }, say); }; rd.readAsArrayBuffer(f); }
+    else { rd.onload = function(){ importAny(String(rd.result), f.name); inp.value = ''; }; rd.readAsText(f, 'utf-8'); }
+  });
+  $('impGo').addEventListener('click', function(){ var t = $('impTxt').value; if (!t.trim()){ setText($('impNote'), 'Pega primero los datos.'); return; } importAny(t); });
+  $('impTpl').addEventListener('click', function(){
+    var t = 'Fecha y hora;Tipo;Lote;Camión;Aceite;Silo;Real (t);Temperatura (°C);Acidez (mg KOH/g);Peróxidos (meq/kg);Humedad (%)\r\n25-11-2026 14:30;Recepción;;AB-12;Salmón;Silo 5;28,5;30;1,2;2,1;0,1';
+    try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + t], {type:'text/csv;charset=utf-8'})); a.download = 'plantilla-recepcion.csv'; document.body.appendChild(a); a.click(); a.remove(); } catch (e){ $('impTxt').value = t; }
+  });
   $('ackAll').addEventListener('click', function(){ alarms.forEach(function(a){ a.ack = true; }); renderAlarms(); updBadge(); });
   /* velocidad de simulación y modo */
   Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'), function(b){
