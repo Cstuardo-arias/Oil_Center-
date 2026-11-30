@@ -1471,6 +1471,7 @@ function launch(o){
   setCut(true); goView('descarga');
   go('RECIBIDO'); renderPlc(); drawPlc();
 }
+function lotTaken(l){ return records.some(function(r){ return r.lot === l && r.status !== 'Rechazada'; }); }
 function plcSend(){
   if (!canLaunch()) return;
   var tank = +document.getElementById('fTank').value;
@@ -1483,7 +1484,7 @@ function plcSend(){
   if (!isFinite(temp)){ setMsg('Ingresa la temperatura de llegada', true); renderPlc(); return; }
   if (!isFinite(q.acid) || !isFinite(q.per) || !isFinite(q.hum)){ setMsg('Completa el análisis de laboratorio (pestaña Calidad del lote)', true); renderPlc(); return; }
   var lot = document.getElementById('fLot').value.trim().toUpperCase(), special = document.getElementById('fSpecial').checked, rc = document.getElementById('fRecipe').value.trim();
-  if (lot && records.some(function(r){ return r.lot === lot; })){ setMsg('El lote ' + lot + ' ya está registrado', true); renderPlc(); return; }
+  if (lot && lotTaken(lot)){ setMsg('El lote ' + lot + ' ya está registrado', true); renderPlc(); return; }
   if (!lot) lot = lotCode('in', ++lotSeq);
   launch({dir:'in', ts:new Date(), lot:lot, special:special, recipe:special ? rc : '', oil:+document.getElementById('fOil').value, tank:tank, tons:tons, truck:id, temp:temp, q:q,
     dur:(mode === 'real' ? tons / RATE_TH * 3600 : AUTO_S), mode:mode});
@@ -1498,7 +1499,7 @@ function plcSendOut(){
   var cl = document.getElementById('fDClient').value.trim(), ad = document.getElementById('fDAddr').value.trim(), lot = document.getElementById('fDLot').value.trim().toUpperCase();
   if (!cl){ setMsg('Indica el cliente del despacho', true); renderPlc(); return; }
   if (!ad){ setMsg('Indica la dirección de despacho', true); renderPlc(); return; }
-  if (lot && records.some(function(r){ return r.lot === lot; })){ setMsg('El lote ' + lot + ' ya está registrado', true); renderPlc(); return; }
+  if (lot && lotTaken(lot)){ setMsg('El lote ' + lot + ' ya está registrado', true); renderPlc(); return; }
   if (!lot) lot = lotCode('out', ++lotSeq);
   var src = [], rem = tons; comp[tank].forEach(function(e){ if (rem > 1e-9){ src.push(e.lot); rem -= e.tons; } });
   launch({dir:'out', ts:new Date(), lot:lot, client:cl, addr:ad, src:src.join(', '), oil:(types[tank] !== null ? types[tank] : 0), tank:tank, tons:tons, truck:id, temp:temps[tank], q:null,
@@ -1933,10 +1934,14 @@ function putIn(r){
   if (rc) recipe[r.tank] = rc;
 }
 /* Restaurar el estado desde la hoja */
-function gsNum(v){
-  if (typeof v === 'number') return v;
-  var t = String(v == null ? '' : v).trim(); if (!t) return 0;
-  var x = parseFloat(t.indexOf(',') >= 0 || /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t);
+function gsNum(v, dec){
+  if (typeof v === 'number') return isNaN(v) ? 0 : v;
+  var t = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (!t) return 0;
+  var x;
+  if (dec) x = parseFloat(t.replace(',', '.'));
+  else if (t.indexOf(',') >= 0) x = parseFloat(t.replace(/\./g, '').replace(',', '.'));
+  else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(t)) x = parseFloat(t.replace(/\./g, ''));
+  else x = parseFloat(t);
   return isNaN(x) ? 0 : x;
 }
 function gsTs(v){
@@ -2062,23 +2067,24 @@ function parseCsv(t){
 }
 /* Importación multiformato */
 var IMP_COLS = [['fecha','hora','date','timestamp','datetime'], ['tipo','movimiento','type','operacion','operación'], ['lote','lot'], ['camion','camión','patente','guia','guía','truck'], ['aceite','producto','oil'], ['silo','estanque','tanque','tank'],
-  ['solicitado','requested'], ['real','toneladas','ton','tons','cantidad','peso'], ['temperatura','temp'], ['acidez','acid'], ['peroxido','peróxido','peroxidos','peróxidos','per'], ['humedad','hum'], ['estado','status'], ['detalle','observacion','observación','nota']];
+  ['solicitado','requested'], ['real','toneladas','ton','tons','cantidad','peso'], ['temperatura','temp'], ['acidez','acid'], ['peroxido','peróxido','peroxidos','peróxidos','per'], ['humedad','hum'], ['estado','status'], ['detalle','observacion','observación','nota'], ['cliente','client'], ['destino','direccion','dirección','address']];
 function impKey(h){ return String(h == null ? '' : h).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, '').replace(/[^a-z0-9 ]/g, ' ').trim(); }
 function impMap(head){
   var map = [], used = {}, ok = 0;
   head.forEach(function(h, j){
-    var k = impKey(h), found = -1;
-    IMP_COLS.forEach(function(al, c){ if (found < 0 && !used[c] && al.some(function(a){ a = impKey(a); return k === a || k.indexOf(a + ' ') === 0 || k.indexOf(' ' + a) > 0 || (a.length > 4 && k.indexOf(a) === 0); })) found = c; });
-    if (found >= 0){ used[found] = 1; ok++; }
-    map[j] = found;
+    var k = ' ' + impKey(h) + ' ', best = -1, sc = 0;
+    IMP_COLS.forEach(function(al, c){ if (used[c]) return; al.forEach(function(a){ a = impKey(a); if (k.indexOf(' ' + a + ' ') >= 0 || (a.length > 4 && k.indexOf(' ' + a) >= 0)){ if (a.length > sc){ sc = a.length; best = c; } } }); });
+    if (best >= 0){ used[best] = 1; ok++; }
+    map[j] = best;
   });
   return ok >= 3 ? map : null;
 }
 function impRows(grid){
   if (!grid.length) return [];
-  var map = impMap(grid[0].map(String)), body = map ? grid.slice(1) : grid.slice(1), out = [];
-  if (!map){ map = grid[0].map(function(x, j){ return j; }); }
-  body.forEach(function(r){ var o = []; r.forEach(function(v, j){ if (map[j] >= 0 && map[j] != null) o[map[j]] = v; }); for (var c = 0; c < 14; c++) if (o[c] === undefined) o[c] = ''; out.push(o); });
+  var map = impMap(grid[0].map(String)), body, out = [];
+  if (map) body = grid.slice(1);
+  else { map = grid[0].map(function(x, j){ return j < 16 ? j : -1; }); body = impAnyTs(grid[0][0]) ? grid : grid.slice(1); }
+  body.forEach(function(r){ var o = []; r.forEach(function(v, j){ if (map[j] >= 0 && map[j] != null) o[map[j]] = v; }); for (var c = 0; c < 16; c++) if (o[c] === undefined) o[c] = ''; out.push(o); });
   return out;
 }
 function impDelim(t){
@@ -2130,11 +2136,16 @@ function impAnyTs(v){
 }
 function impOil(v){
   var k = impKey(v), i;
-  if (!k) return 0;
+  if (!k) return -2;
   for (i = 0; i < OILS.length; i++) if (impKey(OILS[i].s) === k || impKey(OILS[i].m) === k) return i;
-  var al = [['cuerpo', 'estandar', 'anchoveta', 'sardina', 'jurel'], ['bacalao', 'higado'], ['krill'], ['salmon']];
+  var al = [['cuerp', 'estand', 'anchov', 'sardin', 'jurel'], ['bacal', 'higad', 'h gado'], ['krill'], ['salm']];
   for (i = 0; i < al.length; i++) if (al[i].some(function(a){ return k.indexOf(a) >= 0; })) return i;
-  return 0;
+  return -1;
+}
+function readText(file, cb){
+  var rd = new FileReader();
+  rd.onload = function(){ var buf = rd.result, t; try { t = new TextDecoder('utf-8', {fatal:true}).decode(buf); } catch (e){ t = new TextDecoder('windows-1252').decode(buf); } cb(t); };
+  rd.readAsArrayBuffer(file);
 }
 function importAny(text, name){
   var grid;
@@ -2145,37 +2156,61 @@ function importAny(text, name){
 }
 function importCsv(text){ importAny(text); }
 function importGrid(rows){
-  var n = 0, dup = 0, bad = 0, seen = {}, fresh = [], apply = !!($('impApply') && $('impApply').checked), full = 0;
-  records.forEach(function(r){ seen[r.lot + '|' + r.ts.getTime() + '|' + r.tank] = 1; });
-  var nm = gsNum;
+  var n = 0, fresh = [], apply = !!($('impApply') && $('impApply').checked), cnt = {dup:0, bad:0, oil:0, cal:0, mix:0, full:0, stock:0}, seen = {};
+  function k1(r){ return 'a|' + r.lot + '|' + r.ts.getTime() + '|' + r.tank; }
+  function k2(r){ return 'b|' + r.dir + '|' + r.ts.getTime() + '|' + r.tank + '|' + r.truck + '|' + r.tons; }
+  records.forEach(function(r){ seen[k1(r)] = 1; seen[k2(r)] = 1; });
   rows.forEach(function(c){
     var ts = impAnyTs(c[0]), tank = parseInt(String(c[5] || '').replace(/\D/g, ''), 10) - 1, oil = impOil(c[4]);
-    if (!ts || !(tank >= 0 && tank < N)){ bad++; return; }
-    var isOut = /desp|sal|out/i.test(impKey(c[1])), key = (c[2] || '') + '|' + ts.getTime() + '|' + tank;
-    if (seen[key]){ dup++; return; }
-    seen[key] = 1;
-    var rec = {ts:ts, dir:isOut ? 'out' : 'in', lot:String(c[2] || lotCode(isOut ? 'D' : 'L', ++lotSeq)), truck:String(c[3] || ''), oil:oil, tank:tank, req:nm(c[6]) || nm(c[7]), tons:nm(c[7]) || nm(c[6]), temp:nm(c[8]),
-      q:(c[9] || c[10] || c[11]) ? {acid:nm(c[9]), per:nm(c[10]), hum:nm(c[11])} : null, status:String(c[12] || 'Conforme'), detail:String(c[13] || ''), gs:!apply};
-    records.push(rec); fresh.push(rec);
-    n++;
+    if (!ts || !(tank >= 0 && tank < N)){ cnt.bad++; return; }
+    if (oil === -1){ cnt.oil++; return; }
+    var isOut = /desp|sal|out/i.test(impKey(c[1]));
+    if (oil === -2) oil = types[tank] !== null ? types[tank] : 0;
+    var tons = gsNum(c[7]) || gsNum(c[6]), det = String(c[13] || '');
+    if (isOut && (c[14] || c[15])) det = ['Cliente: ' + String(c[14] || '').trim(), 'Destino: ' + String(c[15] || '').trim()].concat(det ? [det] : []).join(' · ');
+    var rec = {ts:ts, dir:isOut ? 'out' : 'in', lot:String(c[2] || '').trim(), truck:String(c[3] || ''), oil:oil, tank:tank, req:gsNum(c[6]) || tons, tons:tons, temp:gsNum(c[8], true),
+      q:(c[9] !== '' || c[10] !== '' || c[11] !== '') ? {acid:gsNum(c[9], true), per:gsNum(c[10], true), hum:gsNum(c[11], true)} : null, status:String(c[12] || 'Conforme'), detail:det, gs:!apply};
+    if ((rec.lot && seen[k1(rec)]) || seen[k2(rec)]){ cnt.dup++; return; }
+    if (!rec.lot) rec.lot = lotCode(isOut ? 'D' : 'L', ++lotSeq);
+    seen[k1(rec)] = 1; seen[k2(rec)] = 1;
+    records.push(rec); fresh.push(rec); n++;
   });
   if (apply){
+    var touched = {};
     fresh.slice().sort(function(a, b){ return a.ts - b.ts; }).forEach(function(r){
-      var ok = r.status !== 'Rechazada' && r.tons > 0 && !(r.dir === 'in' && types[r.tank] !== null && types[r.tank] !== r.oil && !recipeOf(r.detail)) && !(r.dir === 'in' && comp[r.tank].reduce(function(a, e){ return a + e.tons; }, 0) + r.tons > CAP + 0.01);
-      if (!ok){ r.gs = true; full++; return; }
-      if (r.dir === 'in') putIn(r); else compOut(r.tank, r.tons);
+      var i = r.tank, ton = levels[i] / 100 * CAP, why = '';
+      if (r.status === 'Rechazada' || r.tons <= 0){ r.gs = true; return; }
+      if (r.dir === 'in'){
+        if (r.q && (r.q.acid > Q.acid || r.q.per > Q.per || r.q.hum > Q.hum)){ why = 'calidad fuera de especificación'; cnt.cal++; }
+        else if (r.temp && (r.temp < ARR_LO || r.temp > ARR_HI)){ why = 'temperatura de llegada fuera de rango'; cnt.cal++; }
+        else if (ton > 0.5 && types[i] !== null && types[i] !== r.oil && !recipeOf(r.detail)){ why = 'el silo contiene otro aceite'; cnt.mix++; }
+        else if (ton + r.tons > CAP * LV_MAX / 100 + 1e-6){ why = 'supera la capacidad del silo'; cnt.full++; }
+      } else if (r.tons > ton + 1e-6){ why = 'stock insuficiente en el silo'; cnt.stock++; }
+      if (why){ r.status = 'Rechazada'; r.detail = (r.detail ? r.detail + ' · ' : '') + 'Importación: ' + why; r.tons = 0; r.gs = false; gsQueue('mov', r); return; }
+      if (r.dir === 'in'){
+        temps[i] = ton < 1 ? (r.temp || T_SET) : (temps[i] * ton + (r.temp || temps[i]) * r.tons) / (ton + r.tons);
+        applyLevel(i); putIn(r); levels[i] = (ton + r.tons) / CAP * 100;
+      } else { compOut(i, r.tons); levels[i] = (ton - r.tons) / CAP * 100; }
+      touched[i] = 1;
       var m = parseInt(String(r.lot).split('-')[1], 10); if (m > lotSeq) lotSeq = m;
       gsQueue('mov', r);
     });
-    for (var i = 0; i < N; i++){
-      var t = 0; comp[i].forEach(function(e){ t += e.tons; });
-      levels[i] = Math.min(100, t / CAP * 100); if (levels[i] < 0.0005) types[i] = null; else if (temps[i] < T_SET - 1) temps[i] = T_SET;
-      applyLevel(i, true);
-    }
+    Object.keys(touched).forEach(function(i){ if (levels[i] < 0.0005) levels[i] = 0; applyLevel(+i, true); });
     select(sel); gsFlush(true);
   }
-  records.sort(function(a, b){ return b.ts - a.ts; }); if (records.length > 500) records.length = 500;
-  renderReg(); setText($('impNote'), n + ' fila(s) importadas' + (apply ? ' y aplicadas al modelo' + (full ? ' (' + full + ' omitidas por silo lleno u otro aceite)' : '') : '') + (dup ? ' · ' + dup + ' repetidas omitidas' : '') + (bad ? ' · ' + bad + ' no válidas' : '') + (apply ? '. Se envían a Sheets.' : '. Las importadas no se envían a Sheets.'));
+  records.sort(function(a, b){ return b.ts - a.ts; }); if (records.length > 1000) records.length = 1000;
+  renderReg();
+  var skip = [];
+  if (cnt.cal) skip.push(cnt.cal + ' rechazada(s) por calidad o temperatura');
+  if (cnt.mix) skip.push(cnt.mix + ' por mezcla de aceites');
+  if (cnt.full) skip.push(cnt.full + ' por silo lleno');
+  if (cnt.stock) skip.push(cnt.stock + ' despacho(s) sin stock');
+  var msg = n + ' fila(s) importadas' + (apply ? ' y aplicadas al modelo' : ' al registro') + (skip.length ? ' (no sumadas: ' + skip.join(', ') + ')' : '');
+  if (cnt.dup) msg += ' · ' + cnt.dup + ' repetida(s) omitida(s)';
+  if (cnt.oil) msg += ' · ' + cnt.oil + ' con aceite no reconocido';
+  if (cnt.bad) msg += ' · ' + cnt.bad + ' sin fecha o silo válido';
+  if (apply) msg += GS.on ? '. Se envían a Sheets.' : '. Quedan pendientes de envío hasta que conectes Sheets.';
+  setText($('impNote'), n || cnt.dup || cnt.bad || cnt.oil ? msg : 'No se encontraron filas para importar. Revisa que tenga encabezados como Fecha, Tipo, Lote, Aceite, Silo y Real (t).');
 }
 async function gsResolve(tries){
   if (!(window.claude && window.claude.use)) tries = 0;
@@ -2272,7 +2307,7 @@ function cliImport(text){
     if (!CLI.length){ setText($('cMsg'), 'No hay clientes para exportar.'); return; }
     try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + cliCsv()], {type:'text/csv;charset=utf-8'})); a.download = 'clientes.csv'; document.body.appendChild(a); a.click(); a.remove(); } catch (e){ setText($('cMsg'), 'No se pudo descargar aquí.'); }
   });
-  $('cImp').addEventListener('change', function(){ var f = this.files && this.files[0], inp = this; if (!f) return; var rd = new FileReader(); rd.onload = function(){ cliImport(String(rd.result)); inp.value = ''; }; rd.readAsText(f, 'utf-8'); });
+  $('cImp').addEventListener('change', function(){ var f = this.files && this.files[0], inp = this; if (!f) return; readText(f, function(t){ cliImport(t); inp.value = ''; }); });
   $('fDClient').addEventListener('input', function(){ cliLists(); var c = cliByName(this.value); if (c && !$('fDAddr').value.trim()) $('fDAddr').value = c.addr; });
   $('fDClient').addEventListener('change', function(){ var c = cliByName(this.value); if (c) $('fDAddr').value = c.addr; });
   cliLists();
@@ -2322,7 +2357,7 @@ function snapSave(){
   try {
     var o = {levels:levels, types:types, recipe:recipe, temps:temps, lotSeq:lotSeq, sel:sel,
       comp:comp.map(function(c){ return c.map(function(e){ return {lot:e.lot, oil:e.oil, tons:e.tons, ts:+e.ts}; }); }),
-      records:records.slice(0, 500).map(function(r){ var x = {}; for (var k in r) x[k] = r[k]; x.ts = +r.ts; return x; }),
+      records:records.slice(0, 1000).map(function(r){ var x = {}; for (var k in r) x[k] = r[k]; x.ts = +r.ts; return x; }),
       alarms:alarms.slice(0, 150).map(function(a){ var x = {}; for (var k in a) x[k] = a[k]; x.ts = +a.ts; x.cleared = a.cleared ? +a.cleared : null; return x; })}, t = JSON.stringify(o);
     if (t !== snapLast){ localStorage.setItem(SNAP, t); snapLast = t; }
   } catch (e){}
@@ -2442,7 +2477,7 @@ setInterval(function(){
     if (!f) return;
     rd.onerror = function(){ say('No se pudo leer el archivo.'); };
     if (/\.xlsx?$/i.test(f.name)){ rd.onload = function(){ impXlsx(rd.result, function(g){ importGrid(impRows(g)); inp.value = ''; }, say); }; rd.readAsArrayBuffer(f); }
-    else { rd.onload = function(){ importAny(String(rd.result), f.name); inp.value = ''; }; rd.readAsText(f, 'utf-8'); }
+    else { readText(f, function(t){ importAny(t, f.name); inp.value = ''; }); }
   });
   $('impGo').addEventListener('click', function(){ var t = $('impTxt').value; if (!t.trim()){ setText($('impNote'), 'Pega primero los datos.'); return; } importAny(t); });
   $('impTpl').addEventListener('click', function(){
