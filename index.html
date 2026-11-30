@@ -93,7 +93,7 @@ button.tool[aria-pressed="true"]{background:var(--sel); color:var(--accent); fon
 .pane .psub{margin:2px 0 0; color:var(--muted); font-size:14px}
 .pane [class*="tab-"]{display:none}
 .pane[data-tab="rec"] .tab-rec,.pane[data-tab="desp"] .tab-desp,.pane[data-tab="plc"] .tab-plc,.pane[data-tab="silos"] .tab-silos,.pane[data-tab="term"] .tab-term,
-.pane[data-tab="cal"] .tab-cal,.pane[data-tab="traz"] .tab-traz,.pane[data-tab="hist"] .tab-hist,.pane[data-tab="alarm"] .tab-alarm,.pane[data-tab="reg"] .tab-reg,.pane[data-tab="dat"] .tab-dat,.pane[data-tab="dis"] .tab-dis{display:block}
+.pane[data-tab="cal"] .tab-cal,.pane[data-tab="traz"] .tab-traz,.pane[data-tab="hist"] .tab-hist,.pane[data-tab="alarm"] .tab-alarm,.pane[data-tab="reg"] .tab-reg,.pane[data-tab="dat"] .tab-dat,.pane[data-tab="cli"] .tab-cli,.pane[data-tab="dis"] .tab-dis{display:block}
 .seg2{display:flex; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:3px; margin-bottom:12px}
 .seg2 button{flex:1; border:0; background:transparent; color:var(--muted); font:500 14px var(--font-body); padding:10px 8px; border-radius:18px; cursor:pointer}
 .seg2 button[aria-pressed="true"]{background:var(--sel); color:var(--accent); font-weight:700}
@@ -321,6 +321,7 @@ button.danger{color:var(--bad)}
       <button class="rb2" role="tab" type="button" data-t="alarm" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg><span>Alarmas</span><span class="badge" id="badgeAlarm" hidden></span></button>
       <button class="rb2" role="tab" type="button" data-t="reg" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Registro</span></button>
       <button class="rb2" role="tab" type="button" data-t="dat" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span>Datos</span></button>
+      <button class="rb2" role="tab" type="button" data-t="cli" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 13.7c2.6 0 4.5 1.7 4.5 4.3"/></svg><span>Clientes</span></button>
       <button class="rb2" role="tab" type="button" data-t="dis" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21zM8 12l2 2M11 9l2 2M14 6l2 2"/></svg><span>Diseño</span></button>
       
     </nav>
@@ -340,7 +341,7 @@ button.danger{color:var(--bad)}
               <label class="fld"><span>Estanque destino</span><select id="fTank"></select></label>
               <label class="fld"><span>Tipo de aceite</span><select id="fOil"></select></label>
               <label class="fld full chk"><input id="fSpecial" type="checkbox"><span>Receta especial de cliente (permite mezclar otra especie en un silo con aceite distinto)</span></label>
-              <label class="fld full" id="fRecipeW" hidden><span>Cliente de la receta</span><input id="fRecipe" type="text" maxlength="40" placeholder="Nombre del cliente / receta"></label>
+              <label class="fld full" id="fRecipeW" hidden><span>Cliente de la receta</span><input id="fRecipe" type="text" maxlength="40" placeholder="Nombre del cliente / receta" list="clList" autocomplete="off"></label>
               <label class="fld"><span>Cantidad (t)</span><input id="fTons" type="number" min="1" step="1" value="30"></label>
               <label class="fld"><span>Temperatura de llegada (°C)</span><input id="fTemp" type="number" step="0.5" value="25"></label>
             </div>
@@ -374,8 +375,8 @@ button.danger{color:var(--bad)}
               <label class="fld"><span>N° de lote de despacho</span><input id="fDLot" type="text" maxlength="14" placeholder="Automático" autocapitalize="characters"></label>
               <label class="fld"><span>Silo de origen</span><select id="fDTank"></select></label>
               <label class="fld"><span>Camión / guía</span><input id="fDTruck" type="text" value="CT-2001" maxlength="10"></label>
-              <label class="fld"><span>Cliente</span><input id="fDClient" type="text" maxlength="40" placeholder="Nombre del cliente"></label>
-              <label class="fld full"><span>Dirección de despacho</span><input id="fDAddr" type="text" maxlength="80" placeholder="Calle, número, ciudad"></label>
+              <label class="fld"><span>Cliente</span><input id="fDClient" type="text" maxlength="40" placeholder="Elige o escribe el cliente" list="clList" autocomplete="off"></label>
+              <label class="fld full"><span>Dirección de despacho</span><input id="fDAddr" type="text" maxlength="80" placeholder="Calle, número, ciudad" list="clAddrList" autocomplete="off"></label>
               <label class="fld full"><span>Cantidad a despachar (t)</span><input id="fDTons" type="number" min="1" step="1" value="30"></label>
             </div>
             <p class="note" id="dspInfo" style="margin-top:12px"></p>
@@ -441,6 +442,30 @@ button.danger{color:var(--bad)}
         </div>
       </section>
 
+      <section class="tab-cli">
+        <div class="card"><div class="card-h"><b id="cFormT">Nuevo cliente</b></div>
+          <div class="grid2">
+            <label class="fld full"><span>Nombre o razón social *</span><input id="cName" type="text" maxlength="60" autocomplete="off"></label>
+            <label class="fld"><span>RUT</span><input id="cRut" type="text" maxlength="14" placeholder="76.123.456-7" autocomplete="off"></label>
+            <label class="fld"><span>Contacto</span><input id="cContact" type="text" maxlength="40" autocomplete="off"></label>
+            <label class="fld"><span>Teléfono</span><input id="cPhone" type="text" maxlength="20" placeholder="+56 9 ..." autocomplete="off"></label>
+            <label class="fld"><span>Correo</span><input id="cEmail" type="text" maxlength="60" autocomplete="off"></label>
+            <label class="fld full"><span>Dirección de despacho principal *</span><input id="cAddr" type="text" maxlength="80" autocomplete="off"></label>
+            <label class="fld"><span>Ciudad</span><input id="cCity" type="text" maxlength="30" autocomplete="off"></label>
+            <label class="fld"><span>Estado</span><select id="cActive"><option value="1">Activo</option><option value="0">Inactivo</option></select></label>
+            <label class="fld full"><span>Otras direcciones (una por línea)</span><textarea id="cAddrs" rows="2" style="width:100%;box-sizing:border-box;font:400 13px var(--font-data);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px"></textarea></label>
+            <label class="fld full"><span>Notas (recetas, condiciones, etc.)</span><input id="cNotes" type="text" maxlength="120" autocomplete="off"></label>
+          </div>
+          <div class="actions"><button class="tool act2" id="cSave" type="button">Guardar cliente</button><button class="tool" id="cNew" type="button">Limpiar</button></div>
+          <p class="note" id="cMsg"></p>
+        </div>
+        <div class="card"><div class="card-h"><b>Lista de clientes</b></div>
+          <label class="fld"><span>Buscar</span><input id="cFind" type="text" placeholder="Nombre, RUT, ciudad…" autocomplete="off"></label>
+          <div class="actions"><button class="tool" id="cExp" type="button">Descargar CSV</button><label class="drop" for="cImp">Importar CSV</label><input id="cImp" type="file" accept=".csv,.tsv,.txt" hidden></div>
+          <div class="tbw" id="cList" style="margin-top:10px"></div>
+        </div>
+        <datalist id="clList"></datalist><datalist id="clAddrList"></datalist>
+      </section>
       <section class="tab-dat">
         <div class="card"><div class="card-h"><b>Google Sheets</b><span class="mono" id="gsState">sin conectar</span></div>
           <p class="req" id="gsAvail">Guarda cada recepción, despacho y alarma en tu hoja <b>Registro de silos de aceite de pescado</b> (Drive). Se agregan filas nuevas; nada se borra.</p>
@@ -509,6 +534,7 @@ function doPost(e){
     hist:['Historial','Evolución de niveles y movimientos de aceite.'],
     alarm:['Alarmas','Eventos del PLC y de los silos, con reconocimiento.'],
     reg:['Registro','Recepciones y despachos. Se puede exportar a CSV.'],
+    cli:['Clientes','Agrega y administra los datos de tus clientes.'],
     dat:['Datos','Conecta Google Sheets, exporta e importa el registro.'],
     dis:['Diseño','Datos de diseño y tipos de aceite.']
   };
@@ -1819,6 +1845,7 @@ function renderActive(){
     case 'hist': renderHist(); break;
     case 'alarm': renderAlarms(); break;
     case 'reg': renderReg(); break;
+    case 'cli': renderCli(); break;
     case 'rec': $('nextLot').textContent = lotCode('in', lotSeq + 1); break;
   }
   if (activeTab() === 'desp') $('nextLotD').textContent = lotCode('out', lotSeq + 1);
@@ -2158,6 +2185,92 @@ async function gsResolve(tries){
   }
   GS.wait = false; gsRender();
 }
+/* ===== Clientes ===== */
+var CLI = [], cliEdit = '', cliDel = '';
+try { CLI = JSON.parse(localStorage.getItem('gemeloClientes') || '[]') || []; } catch (e){ CLI = []; }
+function cliSave(){ try { localStorage.setItem('gemeloClientes', JSON.stringify(CLI)); } catch (e){} }
+function cliOf(r){ if (r.client) return r.client; var m = /Cliente: ([^·]+?)(?: · |$)/.exec(r.detail || ''); return m ? m[1].trim() : ''; }
+function cliByName(n){ n = String(n || '').trim().toLowerCase(); for (var i = 0; i < CLI.length; i++) if (CLI[i].name.toLowerCase() === n) return CLI[i]; return null; }
+function cliLists(){
+  var act = CLI.filter(function(c){ return c.active; }).sort(function(a, b){ return a.name.localeCompare(b.name); });
+  $('clList').innerHTML = act.map(function(c){ return '<option value="' + esc(c.name) + '">'; }).join('');
+  var c = cliByName($('fDClient').value);
+  $('clAddrList').innerHTML = c ? [c.addr].concat(c.addrs || []).filter(Boolean).map(function(a){ return '<option value="' + esc(a) + '">'; }).join('') : '';
+}
+function cliForm(c){
+  cliEdit = c ? c.id : '';
+  $('cFormT').textContent = c ? 'Editar cliente' : 'Nuevo cliente';
+  $('cName').value = c ? c.name : ''; $('cRut').value = c ? c.rut : ''; $('cContact').value = c ? c.contact : ''; $('cPhone').value = c ? c.phone : '';
+  $('cEmail').value = c ? c.email : ''; $('cAddr').value = c ? c.addr : ''; $('cCity').value = c ? c.city : ''; $('cActive').value = !c || c.active ? '1' : '0';
+  $('cAddrs').value = c ? (c.addrs || []).join('\n') : ''; $('cNotes').value = c ? c.notes : '';
+}
+function cliSaveForm(){
+  var name = $('cName').value.trim(), addr = $('cAddr').value.trim(), say = function(m){ setText($('cMsg'), m); };
+  if (!name){ say('Escribe el nombre del cliente.'); return; }
+  if (!addr){ say('Escribe la dirección de despacho principal.'); return; }
+  var dup = cliByName(name); if (dup && dup.id !== cliEdit){ say('Ya existe un cliente con ese nombre.'); return; }
+  var o = {id:cliEdit || ('c' + Date.now().toString(36)), name:name, rut:$('cRut').value.trim(), contact:$('cContact').value.trim(), phone:$('cPhone').value.trim(), email:$('cEmail').value.trim(), addr:addr, city:$('cCity').value.trim(),
+    active:$('cActive').value === '1', addrs:$('cAddrs').value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean), notes:$('cNotes').value.trim()};
+  var k = CLI.findIndex(function(c){ return c.id === o.id; });
+  if (k >= 0) CLI[k] = o; else CLI.push(o);
+  cliSave(); cliForm(null); say('Cliente "' + name + '" guardado.'); renderCli(); cliLists();
+}
+function renderCli(){
+  var f = ($('cFind').value || '').toLowerCase(), st = {};
+  records.forEach(function(r){ if (r.dir !== 'out' || r.status === 'Rechazada') return; var n = cliOf(r).toLowerCase(); if (!n) return; var e = st[n] || (st[n] = {n:0, t:0, last:null}); e.n++; e.t += r.tons; if (!e.last || r.ts > e.last) e.last = r.ts; });
+  var rows = CLI.filter(function(c){ return !f || (c.name + ' ' + c.rut + ' ' + c.city + ' ' + c.contact).toLowerCase().indexOf(f) >= 0; }).sort(function(a, b){ return a.name.localeCompare(b.name); });
+  var h = !rows.length ? '<div class="empty">' + (CLI.length ? 'Sin resultados' : 'Aún no hay clientes. Agrega el primero arriba.') + '</div>' :
+    '<table class="tb"><tr><th>Cliente</th><th>Contacto</th><th>Dirección</th><th>Despachos</th><th></th></tr>' + rows.map(function(c){
+      var e = st[c.name.toLowerCase()];
+      return '<tr><td><b>' + esc(c.name) + '</b><br><small style="color:var(--muted)">' + esc(c.rut || 's/RUT') + (c.active ? '' : ' · inactivo') + '</small></td>' +
+        '<td>' + esc(c.contact) + '<br><small style="color:var(--muted)">' + esc(c.phone) + (c.email ? ' · ' + esc(c.email) : '') + '</small></td>' +
+        '<td>' + esc(c.addr) + (c.city ? ', ' + esc(c.city) : '') + ((c.addrs || []).length ? '<br><small style="color:var(--muted)">+' + c.addrs.length + ' dirección(es)</small>' : '') + (c.notes ? '<br><small style="color:var(--muted)">' + esc(c.notes) + '</small>' : '') + '</td>' +
+        '<td class="n">' + (e ? e.n + '<br><small style="color:var(--muted)">' + NF1.format(e.t) + ' t</small>' : '0') + '</td>' +
+        '<td style="white-space:nowrap"><button class="tool" type="button" data-ce="' + c.id + '">Editar</button> <button class="tool" type="button" data-cd="' + c.id + '">' + (cliDel === c.id ? '¿Seguro?' : 'Eliminar') + '</button></td></tr>';
+    }).join('') + '</table>';
+  setHTML($('cList'), h);
+}
+function cliCsv(){
+  var q = function(v){ return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  return ['Nombre;RUT;Contacto;Teléfono;Correo;Dirección;Ciudad;Estado;Otras direcciones;Notas'].concat(CLI.map(function(c){
+    return [c.name, c.rut, c.contact, c.phone, c.email, c.addr, c.city, c.active ? 'Activo' : 'Inactivo', (c.addrs || []).join(' | '), c.notes].map(q).join(';'); })).join('\r\n');
+}
+function cliImport(text){
+  var g = impParse(text.replace(/^﻿/, ''), impDelim(text)), say = function(m){ setText($('cMsg'), m); };
+  if (g.length < 2){ say('El archivo no tiene filas.'); return; }
+  var H = g[0].map(impKey), col = function(){ var a = arguments; for (var i = 0; i < H.length; i++) for (var j = 0; j < a.length; j++) if (H[i].indexOf(a[j]) === 0) return i; return -1; };
+  var c = {name:col('nombre', 'cliente', 'razon'), rut:col('rut'), contact:col('contacto'), phone:col('telefono', 'fono'), email:col('correo', 'email', 'mail'), addr:col('direccion'), city:col('ciudad', 'comuna'), st:col('estado'), more:col('otras'), notes:col('notas', 'observ')}, n = 0, up = 0;
+  if (c.name < 0){ say('Falta la columna "Nombre".'); return; }
+  g.slice(1).forEach(function(r){
+    var name = String(r[c.name] || '').trim(); if (!name) return;
+    var get = function(k){ return c[k] >= 0 ? String(r[c[k]] || '').trim() : ''; }, ex = cliByName(name);
+    var o = {id:ex ? ex.id : 'c' + Date.now().toString(36) + (n + up), name:name, rut:get('rut'), contact:get('contact'), phone:get('phone'), email:get('email'), addr:get('addr'), city:get('city'),
+      active:!/inac/i.test(get('st')), addrs:get('more') ? get('more').split('|').map(function(x){ return x.trim(); }).filter(Boolean) : [], notes:get('notes')};
+    if (ex){ CLI[CLI.indexOf(ex)] = o; up++; } else { CLI.push(o); n++; }
+  });
+  cliSave(); renderCli(); cliLists(); say(n + ' cliente(s) nuevos, ' + up + ' actualizados.');
+}
+(function(){
+  $('cSave').addEventListener('click', cliSaveForm);
+  $('cNew').addEventListener('click', function(){ cliForm(null); setText($('cMsg'), ''); });
+  $('cFind').addEventListener('input', renderCli);
+  $('cList').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ce){ cliForm(CLI.filter(function(c){ return c.id === b.dataset.ce; })[0]); setText($('cMsg'), ''); $('cName').focus(); }
+    else if (b.dataset.cd){
+      if (cliDel !== b.dataset.cd){ cliDel = b.dataset.cd; renderCli(); return; }
+      CLI = CLI.filter(function(c){ return c.id !== cliDel; }); cliDel = ''; cliSave(); renderCli(); cliLists();
+    }
+  });
+  $('cExp').addEventListener('click', function(){
+    if (!CLI.length){ setText($('cMsg'), 'No hay clientes para exportar.'); return; }
+    try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + cliCsv()], {type:'text/csv;charset=utf-8'})); a.download = 'clientes.csv'; document.body.appendChild(a); a.click(); a.remove(); } catch (e){ setText($('cMsg'), 'No se pudo descargar aquí.'); }
+  });
+  $('cImp').addEventListener('change', function(){ var f = this.files && this.files[0], inp = this; if (!f) return; var rd = new FileReader(); rd.onload = function(){ cliImport(String(rd.result)); inp.value = ''; }; rd.readAsText(f, 'utf-8'); });
+  $('fDClient').addEventListener('input', function(){ cliLists(); var c = cliByName(this.value); if (c && !$('fDAddr').value.trim()) $('fDAddr').value = c.addr; });
+  $('fDClient').addEventListener('change', function(){ var c = cliByName(this.value); if (c) $('fDAddr').value = c.addr; });
+  cliLists();
+})();
 /* Guardado local: el estado sobrevive a recargar la página */
 var SNAP = 'gemeloSilos_v1', snapLast = '';
 function snapSave(){
