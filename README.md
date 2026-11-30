@@ -88,8 +88,8 @@ El sistema avisa cuando un silo tiene:
 - De forma opcional, las recepciones, despachos y alarmas se pueden enviar a **Google Sheets**.
 
 ## ¿Cómo se usa?
-1. Descargar el archivo `index.html`.
-2. Abrirlo en un navegador (necesita internet para cargar la vista 3D).
+1. Entrar a este enlace: **https://cstuardo-arias.github.io/Oil_Center-/**
+2. Esperar que cargue la vista 3D (necesita internet).
 3. Registrar una recepción y ver cómo se llena el silo.
 
 Botones útiles:
