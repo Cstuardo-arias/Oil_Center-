@@ -2147,6 +2147,8 @@ function readText(file, cb){
   rd.onload = function(){ var buf = rd.result, t; try { t = new TextDecoder('utf-8', {fatal:true}).decode(buf); } catch (e){ t = new TextDecoder('windows-1252').decode(buf); } cb(t); };
   rd.readAsArrayBuffer(file);
 }
+var _noteT = {};
+function noteTimed(id, m, ms){ var el = $(id); if (!el) return; setText(el, m); clearTimeout(_noteT[id]); if (m) _noteT[id] = setTimeout(function(){ setText(el, ''); }, ms || 9000); }
 function importAny(text, name){
   var grid;
   try {
@@ -2210,7 +2212,8 @@ function importGrid(rows){
   if (cnt.oil) msg += ' · ' + cnt.oil + ' con aceite no reconocido';
   if (cnt.bad) msg += ' · ' + cnt.bad + ' sin fecha o silo válido';
   if (apply) msg += GS.on ? '. Se envían a Sheets.' : '. Quedan pendientes de envío hasta que conectes Sheets.';
-  setText($('impNote'), n || cnt.dup || cnt.bad || cnt.oil ? msg : 'No se encontraron filas para importar. Revisa que tenga encabezados como Fecha, Tipo, Lote, Aceite, Silo y Real (t).');
+  if (n && $('impTxt')) $('impTxt').value = '';
+  noteTimed('impNote', n || cnt.dup || cnt.bad || cnt.oil ? msg : 'No se encontraron filas para importar. Revisa que tenga encabezados como Fecha, Tipo, Lote, Aceite, Silo y Real (t).', 14000);
 }
 async function gsResolve(tries){
   if (!(window.claude && window.claude.use)) tries = 0;
@@ -2277,7 +2280,7 @@ function cliCsv(){
     return [c.name, c.rut, c.contact, c.phone, c.email, c.addr, c.city, c.active ? 'Activo' : 'Inactivo', (c.addrs || []).join(' | '), c.notes].map(q).join(';'); })).join('\r\n');
 }
 function cliImport(text){
-  var g = impParse(text.replace(/^﻿/, ''), impDelim(text)), say = function(m){ setText($('cMsg'), m); };
+  var g = impParse(text.replace(/^﻿/, ''), impDelim(text)), say = function(m){ noteTimed('cMsg', m, 9000); };
   if (g.length < 2){ say('El archivo no tiene filas.'); return; }
   var H = g[0].map(impKey), col = function(){ var a = arguments; for (var i = 0; i < H.length; i++) for (var j = 0; j < a.length; j++) if (H[i].indexOf(a[j]) === 0) return i; return -1; };
   var c = {name:col('nombre', 'cliente', 'razon'), rut:col('rut'), contact:col('contacto'), phone:col('telefono', 'fono'), email:col('correo', 'email', 'mail'), addr:col('direccion'), city:col('ciudad', 'comuna'), st:col('estado'), more:col('otras'), notes:col('notas', 'observ')}, n = 0, up = 0;
