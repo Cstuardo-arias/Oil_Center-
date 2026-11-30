@@ -85,6 +85,8 @@ button.tool[aria-pressed="true"]{background:var(--sel); color:var(--accent); fon
 .rail{flex:none; width:88px; overflow-y:auto; display:flex; flex-direction:column; gap:2px; padding:10px 6px; background:var(--card); border-right:1px solid var(--line); scrollbar-width:thin}
 .rb2{position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; border:0; background:transparent; color:var(--muted); font:500 12px/1.15 var(--font-body); padding:10px 2px; border-radius:16px; cursor:pointer; text-align:center}
 .rb2:hover{background:var(--sel)}
+.rb2.dragging{background:var(--sel); box-shadow:0 4px 14px rgba(0,0,0,.25); opacity:.92; z-index:3; cursor:grabbing}
+.rail.sorting .rb2{cursor:grab}
 .rb2[aria-selected="true"]{color:var(--accent); background:var(--sel); font-weight:700}
 .rb2 .badge{position:absolute; top:4px; right:14px; min-width:18px; height:18px; border-radius:9px; background:var(--bad); color:#fff; font:700 11px/18px var(--font-body); padding:0 4px; box-sizing:border-box}
 .rb2 .badge:empty,.rb2 .badge[hidden]{display:none}
@@ -507,6 +509,10 @@ function doPost(e){
       <section class="tab-dis">
         <div class="card"><div class="card-h"><b>Estilo del 3D</b></div>
           <label class="fld"><span>Ambiente y colores del gemelo</span><select id="styleSel"><option value="marino">Marino (silos blancos, mar y bosque)</option><option value="industrial">Industrial (silos grafito, naranja)</option><option value="orig">Original</option></select></label>
+        </div>
+        <div class="card"><div class="card-h"><b>Barra de pestañas</b></div>
+          <p class="req">Arrastra cualquier pestaña de la barra lateral para ordenarla (en el celular, mantén pulsado y arrastra). El orden se guarda.</p>
+          <div class="actions"><button class="tool" id="tabReset" type="button">Restablecer orden</button></div>
         </div>
         <div class="card"><div class="card-h"><b>Datos de diseño</b></div>
           <label class="fld" style="margin-bottom:12px"><span>Densidad del aceite (t/m³)</span><input id="rho" type="number" min="0.85" max="0.95" step="0.01" value="0.92"></label>
@@ -2271,6 +2277,45 @@ function cliImport(text){
   $('fDClient').addEventListener('change', function(){ var c = cliByName(this.value); if (c) $('fDAddr').value = c.addr; });
   cliLists();
 })();
+/* ===== Orden de las pestañas (arrastrar y soltar) ===== */
+(function(){
+  var rail = document.querySelector('.rail'), KEY = 'gemeloTabs';
+  if (!rail) return;
+  function btns(){ return Array.prototype.slice.call(rail.querySelectorAll('.rb2')); }
+  var base = btns().map(function(b){ return b.dataset.t; });
+  function saveOrder(){ try { localStorage.setItem(KEY, JSON.stringify(btns().map(function(b){ return b.dataset.t; }))); } catch (e){} }
+  function applyOrder(order){
+    var map = {}; btns().forEach(function(b){ map[b.dataset.t] = b; });
+    (order || []).concat(base).forEach(function(t){ if (map[t]){ rail.appendChild(map[t]); delete map[t]; } });
+  }
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv) applyOrder(sv); } catch (e){}
+  window.resetTabOrder = function(){ try { localStorage.removeItem(KEY); } catch (e){} applyOrder(base); };
+  var drag = null, moved = false, timer = 0;
+  function start(b){ drag.on = true; b.classList.add('dragging'); rail.classList.add('sorting'); }
+  rail.addEventListener('pointerdown', function(e){
+    var b = e.target.closest('.rb2'); if (!b || e.button > 0) return;
+    drag = {b:b, y:e.clientY, on:false, touch:e.pointerType === 'touch', id:e.pointerId}; moved = false;
+    if (drag.touch){ timer = setTimeout(function(){ if (drag && !drag.on) start(b); }, 380); }
+  });
+  document.addEventListener('pointermove', function(e){
+    if (!drag) return;
+    var dy = Math.abs(e.clientY - drag.y);
+    if (!drag.on){
+      if (drag.touch){ if (dy > 8){ clearTimeout(timer); drag = null; } return; }
+      if (dy > 6) start(drag.b); else return;
+    }
+    moved = true; e.preventDefault();
+    var sibs = btns().filter(function(x){ return x !== drag.b; }), ref = null;
+    for (var i = 0; i < sibs.length; i++){ var r = sibs[i].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2){ ref = sibs[i]; break; } }
+    if (ref !== drag.b.nextElementSibling){ if (ref) rail.insertBefore(drag.b, ref); else rail.appendChild(drag.b); }
+    var rr = rail.getBoundingClientRect(); if (e.clientY < rr.top + 30) rail.scrollTop -= 8; else if (e.clientY > rr.bottom - 30) rail.scrollTop += 8;
+  }, {passive:false});
+  function end(){ clearTimeout(timer); if (drag && drag.on){ drag.b.classList.remove('dragging'); rail.classList.remove('sorting'); saveOrder(); } drag = null; }
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  rail.addEventListener('click', function(e){ if (moved){ e.stopImmediatePropagation(); e.preventDefault(); moved = false; } }, true);
+  rail.addEventListener('contextmenu', function(e){ if (drag && drag.on) e.preventDefault(); });
+  rail.style.touchAction = 'pan-y';
+})();
 /* Guardado local: el estado sobrevive a recargar la página */
 var SNAP = 'gemeloSilos_v1', snapLast = '';
 function snapSave(){
@@ -2386,6 +2431,7 @@ setInterval(function(){
     ['gsCopyCode', function(){ var t = $('gsCode').textContent, ok = false; try { var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); document.body.removeChild(ta); } catch (e){} $('gsCopyCode').textContent = ok ? 'Código copiado' : 'No se pudo copiar; selecciónalo a mano'; }],
     ['gsAuto', function(){ GS.auto = !GS.auto; gsRender(); }]].forEach(function(p){ $(p[0]).addEventListener('click', p[1]); });
   $('fTons').addEventListener('input', updInfo);
+  $('tabReset').addEventListener('click', function(){ window.resetTabOrder(); });
   $('styleSel').addEventListener('change', function(){ applyStyle(this.value); });
   $('fSet').addEventListener('input', function(){ var v = parseFloat(this.value); if (isFinite(v)) T_SET = Math.min(25, Math.max(15, v)); });
   $('fAmb').addEventListener('input', function(){ var v = parseFloat(this.value); if (isFinite(v)) T_AMB = Math.min(45, Math.max(0, v)); });
