@@ -1,0 +1,2567 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Gemelo digital · Terminal de aceite de pescado (demo)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+</head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@500;700&family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Tema "Almacén Central": barra superior con buscador y reloj, riel de iconos, panel por pestañas y controles flotantes sobre el 3D. */
+:root{
+  --bg:#eef1f6; --panel:#ffffff; --card:#f6f8fc; --fg:#1b2434; --muted:#5d6779; --line:#dfe4ec;
+  --accent:#1558d6; --on-accent:#ffffff; --sel:#dde8fb; --ok:#1e8e3e; --bad:#d93025; --warn:#e8710a;
+  --scene:#e6eaf0; --ground:#d7dce4; --slab:#c3cad4; --road:#98a1ae;
+  --elev:0 1px 2px rgba(27,36,52,.10),0 6px 20px rgba(27,36,52,.08);
+  --font-body:'Roboto',system-ui,sans-serif; --font-data:'Roboto Mono',ui-monospace,monospace;
+  --c1:#4285f4; --c2:#ea4335; --c3:#fbbc04; --c4:#34a853; --c5:#a142f4; --c6:#12b5cb;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1420; --panel:#171d2b; --card:#1c2333; --fg:#e6eaf2; --muted:#98a2b5; --line:#2c3550;
+    --accent:#7fa8ff; --on-accent:#0a2358; --sel:#243456; --ok:#81c995; --bad:#f28b82; --warn:#fdba74;
+    --scene:#131826; --ground:#1b2233; --slab:#263049; --road:#1e2536; color-scheme:dark;
+    --elev:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.3);
+  }
+}
+html,body{height:100%}
+body{background:var(--bg); color:var(--fg); font:14px/1.45 var(--font-body); box-sizing:border-box; display:flex; flex-direction:column; overflow:hidden}
+svg.ic{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none}
+button{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+/* Barra superior */
+.top{flex:none; display:flex; align-items:center; gap:14px; margin:12px 16px 0; padding:8px 14px; background:var(--panel); border:1px solid var(--line); border-radius:22px; box-shadow:var(--elev)}
+.brand{display:flex; align-items:center; gap:12px; flex:none}
+.logo{width:42px; height:42px; border-radius:13px; background:var(--accent); color:var(--on-accent); display:grid; place-items:center; flex:none}
+.brand b{display:block; font:700 18px/1.15 var(--font-body); white-space:nowrap}
+.brand small{display:flex; align-items:center; gap:6px; color:var(--muted); font-size:13px; white-space:nowrap}
+.brand small i{width:8px; height:8px; border-radius:50%; background:var(--ok); display:inline-block}
+.search{flex:1 1 220px; max-width:520px; position:relative; min-width:180px}
+.search svg{position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); width:18px; height:18px}
+.search input{width:100%; box-sizing:border-box; font:400 15px var(--font-body); padding:12px 14px 12px 40px; border:1px solid var(--line); border-radius:16px; background:var(--card); color:var(--fg)}
+.sp{flex:0 0 0}
+.chip2{display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:20px; background:color-mix(in srgb,var(--ok) 14%, var(--panel)); color:var(--ok); font:500 14px var(--font-body); white-space:nowrap}
+.chip2.busy{background:var(--sel); color:var(--accent)}
+.chip2.bad{background:color-mix(in srgb,var(--bad) 14%, var(--panel)); color:var(--bad)}
+.clockbox{display:flex; align-items:baseline; gap:10px; white-space:nowrap}
+.clockbox small{font:400 12px var(--font-data); color:var(--muted); text-transform:uppercase}
+.clockbox b{font:700 28px/1 var(--font-data); letter-spacing:.02em}
+.segp{display:inline-flex; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:3px}
+.segp button{border:0; background:transparent; color:var(--muted); font:500 14px var(--font-body); padding:9px 16px; border-radius:18px; cursor:pointer; white-space:nowrap}
+.segp button[aria-pressed="true"]{background:var(--sel); color:var(--accent); font-weight:700}
+.rb{border:1px solid var(--line); background:var(--panel); color:var(--fg); height:44px; min-width:44px; border-radius:22px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 14px; font:500 14px var(--font-body); cursor:pointer}
+.rb:hover{background:var(--sel)}
+.rb[aria-pressed="true"]{background:var(--accent); color:var(--on-accent); border-color:var(--accent)}
+
+/* Distribución */
+.app{flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(420px,35%); gap:14px; padding:14px 16px 16px; box-sizing:border-box}
+.main{display:flex; flex-direction:column; gap:12px; min-height:0; min-width:0}
+.kpis{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.kpi{background:var(--panel); border:1px solid var(--line); border-radius:20px; box-shadow:var(--elev); padding:10px 18px 12px}
+.kpi .kl{font-size:13px; color:var(--muted); font-weight:500}
+.kpi .kv1{display:flex; align-items:baseline; gap:10px}
+.kpi .kv1 span{font:700 30px/1.2 var(--font-body); font-variant-numeric:tabular-nums; color:var(--accent)}
+.kpi .kv1 small{font:400 12px var(--font-data); color:var(--muted)}
+.kbar{height:8px; border-radius:4px; background:var(--sel); margin-top:6px; overflow:hidden}
+.kbar i{display:block; height:100%; width:0; background:var(--accent); border-radius:4px; transition:width .25s}
+.stage{position:relative; flex:1; min-height:0; border:1px solid var(--line); border-radius:24px; box-shadow:var(--elev); overflow:hidden; background:var(--scene)}
+canvas{display:block; width:100%; height:100%; touch-action:none; cursor:grab}
+.speed{position:absolute; top:14px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:4px; background:var(--panel); border:1px solid var(--line); border-radius:26px; padding:5px; box-shadow:var(--elev)}
+.speed button{border:0; background:transparent; color:var(--accent); font:500 15px var(--font-body); padding:9px 14px; border-radius:20px; cursor:pointer}
+.speed button.play{background:var(--accent); color:var(--on-accent); display:inline-flex; align-items:center; gap:8px; font-weight:700; padding:9px 18px}
+.speed button.play svg{width:18px; height:18px}
+.speed button[aria-pressed="true"]:not(.play){background:var(--sel); font-weight:700}
+.toolbar{position:absolute; left:14px; right:14px; bottom:14px; display:flex; justify-content:flex-start}
+.toolbar .pillbar{display:flex; align-items:center; gap:2px; background:var(--panel); border:1px solid var(--line); border-radius:28px; padding:6px; box-shadow:var(--elev); max-width:100%; overflow-x:auto}
+.toolbar .sep{width:1px; height:26px; background:var(--line); margin:0 6px; flex:none}
+button.tool{font:500 14px var(--font-body); background:transparent; color:var(--fg); border:0; padding:9px 14px; border-radius:20px; cursor:pointer; white-space:nowrap}
+button.tool:hover{background:var(--sel)}
+button.tool[aria-pressed="true"]{background:var(--sel); color:var(--accent); font-weight:700}
+.hint{position:absolute; left:14px; bottom:76px; max-width:min(70%,520px); font-size:12.5px; color:var(--muted); background:color-mix(in srgb,var(--panel) 88%, transparent); border:1px solid var(--line); border-radius:14px; padding:8px 12px; pointer-events:none}
+.chip{position:absolute; right:14px; bottom:76px; font:500 12.5px var(--font-data); background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:14px; padding:7px 12px; pointer-events:none; box-shadow:var(--elev)}
+#nogl{position:absolute; inset:0; display:grid; place-items:center; padding:24px; text-align:center; color:var(--muted)}
+
+/* Panel lateral: riel + contenido */
+.side{display:flex; min-height:0; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:24px; box-shadow:var(--elev); overflow:hidden}
+.rail{flex:none; width:88px; overflow-y:auto; display:flex; flex-direction:column; gap:2px; padding:10px 6px; background:var(--card); border-right:1px solid var(--line); scrollbar-width:thin}
+.rb2{position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; border:0; background:transparent; color:var(--muted); font:500 12px/1.15 var(--font-body); padding:10px 2px; border-radius:16px; cursor:pointer; text-align:center}
+.rb2:hover{background:var(--sel)}
+.rb2.dragging{background:var(--sel); box-shadow:0 4px 14px rgba(0,0,0,.25); opacity:.92; z-index:3; cursor:grabbing}
+.rail.sorting .rb2{cursor:grab}
+.rb2[aria-selected="true"]{color:var(--accent); background:var(--sel); font-weight:700}
+.rb2 .badge{position:absolute; top:4px; right:14px; min-width:18px; height:18px; border-radius:9px; background:var(--bad); color:#fff; font:700 11px/18px var(--font-body); padding:0 4px; box-sizing:border-box}
+.rb2 .badge:empty,.rb2 .badge[hidden]{display:none}
+.pane{flex:1; min-width:0; overflow-y:auto; padding:18px 18px 22px; display:flex; flex-direction:column; gap:14px}
+.pane h1{font:700 26px/1.2 var(--font-body); margin:0}
+.pane .psub{margin:2px 0 0; color:var(--muted); font-size:14px}
+.pane [class*="tab-"]{display:none}
+.pane[data-tab="rec"] .tab-rec,.pane[data-tab="desp"] .tab-desp,.pane[data-tab="plc"] .tab-plc,.pane[data-tab="silos"] .tab-silos,.pane[data-tab="term"] .tab-term,
+.pane[data-tab="cal"] .tab-cal,.pane[data-tab="traz"] .tab-traz,.pane[data-tab="hist"] .tab-hist,.pane[data-tab="alarm"] .tab-alarm,.pane[data-tab="reg"] .tab-reg,.pane[data-tab="dat"] .tab-dat,.pane[data-tab="cli"] .tab-cli,.pane[data-tab="dis"] .tab-dis{display:block}
+.seg2{display:flex; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:3px; margin-bottom:12px}
+.seg2 button{flex:1; border:0; background:transparent; color:var(--muted); font:500 14px var(--font-body); padding:10px 8px; border-radius:18px; cursor:pointer}
+.seg2 button[aria-pressed="true"]{background:var(--sel); color:var(--accent); font-weight:700}
+.pane[data-s-rec="a"] .s-rec-b,.pane[data-s-rec="b"] .s-rec-a,.pane[data-s-plc="a"] .s-plc-b,.pane[data-s-plc="b"] .s-plc-a,
+.pane[data-s-hist="a"] .s-hist-b,.pane[data-s-hist="a"] .s-hist-c,.pane[data-s-hist="b"] .s-hist-a,.pane[data-s-hist="b"] .s-hist-c,.pane[data-s-hist="c"] .s-hist-a,.pane[data-s-hist="c"] .s-hist-b{display:none}
+.card{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:16px; margin-bottom:12px}
+.card-h{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:8px}
+.card-h b{font:700 16px var(--font-body)}
+.mono{font:500 13px var(--font-data); color:var(--muted)}
+.req{color:var(--muted); font-size:13px; margin:0 0 12px}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.fld{display:flex; flex-direction:column; gap:5px; min-width:0}
+.fld>span{font-size:13px; color:var(--muted); font-weight:500}
+.fld input,.fld select{width:100%; box-sizing:border-box; font:400 14px var(--font-body); background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:12px; padding:11px 12px}
+.fld input[readonly]{background:var(--card); color:var(--muted); font:400 13.5px var(--font-data)}
+.fld.full{grid-column:1 / -1}
+.fld.chk{flex-direction:row; align-items:flex-start; gap:8px}
+.fld.chk input{width:auto; margin-top:3px}
+.fld.chk>span{font-size:13px}
+.fld[hidden]{display:none}
+.actions{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0}
+button.act{flex:1; font:700 15px var(--font-body); background:var(--accent); color:var(--on-accent); border:0; padding:13px 18px; border-radius:24px; cursor:pointer; box-shadow:var(--elev)}
+button.act:hover{filter:brightness(1.08)}
+button.act:disabled{opacity:.4; cursor:default; box-shadow:none}
+.actions .tool{flex:1; border:1px solid var(--line); background:var(--panel)}
+button.danger{border-color:var(--bad)!important; color:var(--bad)}
+button.danger:hover{background:color-mix(in srgb,var(--bad) 10%, var(--panel))}
+.note{margin:0 0 8px; font-size:13px; color:var(--muted)}
+.plcmsg{min-height:2.4em}
+.plcmsg.bad{color:var(--bad); font-weight:500}
+.kv{display:grid; grid-template-columns:1fr auto; gap:7px 14px; margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0; font:500 13px var(--font-data); text-align:right; font-variant-numeric:tabular-nums}
+.selbar{display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-bottom:12px}
+.selbar button{font:500 14px var(--font-body); padding:10px 0; border:1px solid var(--line); border-radius:18px; background:var(--panel); color:var(--fg); cursor:pointer}
+.selbar button:hover{background:var(--sel)}
+.selbar button[aria-pressed="true"]{background:var(--accent); color:var(--on-accent); border-color:var(--accent)}
+.silo{display:grid; grid-template-columns:3.2rem minmax(0,1fr) 3.4rem; align-items:center; gap:0 10px; padding:8px 10px; border-radius:14px; cursor:pointer; border:1px solid transparent}
+.silo:hover{background:var(--sel)}
+.silo.sel{background:var(--sel); border-color:var(--accent)}
+.silo .nm{font:700 16px var(--font-body)}
+.silo .pc{font:500 13px var(--font-data); text-align:right; font-variant-numeric:tabular-nums}
+.silo .sub{grid-column:2 / 4; font:400 11px var(--font-data); color:var(--muted)}
+.silo.alarm .sub,.silo.alarm .nm{color:var(--bad)}
+input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent; margin:0; cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px; border-radius:3px; background:linear-gradient(to right, var(--accent) var(--p,0%), var(--line) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:16px; height:16px; margin-top:-5px; border-radius:50%; background:var(--accent); border:2px solid var(--panel); box-shadow:var(--elev)}
+input[type=range]::-moz-range-track{height:6px; border-radius:3px; background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px; border-radius:3px; background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:12px; height:12px; border-radius:50%; background:var(--accent); border:2px solid var(--panel)}
+.steps{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
+.steps li{display:flex; align-items:center; gap:12px; color:var(--muted); font-size:14px}
+.steps li::before{content:''; flex:none; width:14px; height:14px; border-radius:50%; border:2px solid var(--line); box-sizing:border-box}
+.steps li.done{color:var(--fg)} .steps li.done::before{background:var(--ok); border-color:var(--ok)}
+.steps li.active{color:var(--accent); font-weight:700} .steps li.active::before{border-color:var(--accent); background:var(--sel)}
+.steps li.fault{color:var(--bad); font-weight:700} .steps li.fault::before{background:var(--bad); border-color:var(--bad)}
+.oils p{margin:0} .oils .on{font-weight:500; font-size:14px; margin-top:12px} .oils .od{font-size:13px; color:var(--muted); line-height:1.4; margin-top:2px}
+table.tb{width:100%; border-collapse:collapse; font-size:12.5px}
+table.tb th{text-align:left; font:500 12px var(--font-body); color:var(--muted); padding:6px 6px; border-bottom:1px solid var(--line); white-space:nowrap}
+table.tb td{padding:7px 6px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; vertical-align:top}
+table.tb td.n{text-align:right; font-family:var(--font-data)}
+.tbw{overflow-x:auto}
+.tag{display:inline-block; padding:2px 9px; border-radius:10px; font:500 12px var(--font-body); background:var(--sel); color:var(--accent); white-space:nowrap}
+.tag.ok{background:color-mix(in srgb,var(--ok) 15%, var(--panel)); color:var(--ok)}
+.tag.bad{background:color-mix(in srgb,var(--bad) 15%, var(--panel)); color:var(--bad)}
+.tag.warn{background:color-mix(in srgb,var(--warn) 18%, var(--panel)); color:var(--warn)}
+.alist{display:flex; flex-direction:column; gap:8px}
+.al{display:grid; grid-template-columns:auto 1fr auto; gap:2px 12px; align-items:center; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--panel)}
+.al.unack{border-color:var(--bad); background:color-mix(in srgb,var(--bad) 7%, var(--panel))}
+.al b{font-weight:500} .al small{grid-column:2; color:var(--muted); font:400 12px var(--font-data)}
+.al .dotc{width:10px; height:10px; border-radius:50%; background:var(--muted)} .al.act .dotc{background:var(--bad)}
+.al button{grid-row:1 / 3; grid-column:3; border:1px solid var(--line); background:var(--panel); color:var(--accent); border-radius:16px; padding:6px 12px; font:500 13px var(--font-body); cursor:pointer}
+.empty{color:var(--muted); padding:18px 6px; text-align:center}
+.thr{display:grid; grid-template-columns:3rem 1fr auto; gap:2px 12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line)}
+.thr:last-child{border-bottom:0}
+.thr b{font-size:15px} .thr .tt{font:500 15px var(--font-data); text-align:right}
+.thr small{grid-column:2; color:var(--muted)}
+.thr .tool{grid-row:1 / 3; grid-column:3; border:1px solid var(--line); background:var(--panel); padding:6px 14px; margin-top:20px; display:none}
+.thr .sw{grid-column:3; grid-row:2; justify-self:end}
+.sw{border:1px solid var(--line); background:var(--panel); border-radius:16px; padding:4px 12px; font:500 12.5px var(--font-body); color:var(--muted); cursor:pointer}
+.sw[aria-pressed="true"]{background:var(--sel); color:var(--accent); border-color:var(--accent); font-weight:700}
+.lot{display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px dashed var(--line); font-size:13px}
+.lot:last-child{border-bottom:0}
+.lot span:first-child{font-family:var(--font-data)}
+.chart{width:100%; height:auto; display:block}
+.chart text{fill:var(--muted); font:400 11px var(--font-body)}
+.legend{display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; font-size:12.5px; color:var(--muted)}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px}
+@media (max-width:1100px){ .app{grid-template-columns:minmax(0,1fr) minmax(380px,42%)} .clockbox small,.top .sp{display:none} }
+@media (max-width:860px){
+  body{overflow:auto; height:auto} .app{grid-template-columns:minmax(0,1fr); height:auto}
+  .stage{flex:none; height:60vh; min-height:340px} .side{height:auto; max-height:none} .pane{overflow:visible}
+  .search,.segp,.clockbox{display:none}
+}
+@media (prefers-reduced-motion: reduce){ *{scroll-behavior:auto} }
+
+/* ===== Tema Google Cloud Console ===== */
+.gsHow{margin:10px 0 0; font-size:13px; color:var(--muted)} .gsHow summary{cursor:pointer; color:var(--accent); font-weight:500} .gsHow ol{padding-left:18px; margin:8px 0} .gsHow pre{margin:8px 0; padding:10px; background:var(--bg); border:1px solid var(--line); border-radius:4px; font:12px/1.4 var(--font-data); white-space:pre-wrap; color:var(--fg)}
+:root{
+  --bg:#f8f9fa; --panel:#ffffff; --card:#ffffff; --fg:#202124; --muted:#5f6368; --line:#dadce0;
+  --accent:#1a73e8; --on-accent:#ffffff; --sel:#e8f0fe; --ok:#188038; --bad:#d93025; --warn:#e37400;
+  --scene:#eef1f4; --ground:#dfe3e8; --slab:#c9ced6; --road:#9aa0a6;
+  --elev:0 1px 2px 0 rgba(60,64,67,.30),0 1px 3px 1px rgba(60,64,67,.15);
+  --font-body:'Google Sans','Roboto',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#202124; --panel:#292a2d; --card:#292a2d; --fg:#e8eaed; --muted:#9aa0a6; --line:#3c4043;
+    --accent:#8ab4f8; --on-accent:#202124; --sel:#394457; --ok:#81c995; --bad:#f28b82; --warn:#fdd663;
+    --scene:#1c1d20; --ground:#26282c; --slab:#34373c; --road:#2b2d31;
+    --elev:0 1px 2px 0 rgba(0,0,0,.6),0 1px 3px 1px rgba(0,0,0,.4);
+  }
+}
+body{background:var(--bg)}
+.top{margin:0; padding:0 16px; height:56px; border-width:0 0 1px; border-radius:0; box-shadow:none; gap:12px}
+.logo{width:34px; height:34px; border-radius:8px}
+.brand b{font:500 18px/1.15 var(--font-body)}
+.brand small{font-size:12px}
+.search input{border-radius:8px; border-color:transparent; background:color-mix(in srgb,var(--muted) 12%, var(--panel)); padding:9px 12px 9px 38px; font-size:14px}
+.search input:focus{background:var(--panel); border-color:var(--line); box-shadow:var(--elev)}
+.chip2{border-radius:16px; padding:5px 12px; font-size:13px}
+.clockbox b{font:500 22px/1 var(--font-data)}
+.segp{border-radius:8px; padding:2px} .segp button{border-radius:6px; padding:6px 14px; font-size:13px}
+.rb{height:36px; min-width:36px; border-radius:4px; padding:0 12px; font-size:14px}
+.rb svg.ic{width:20px; height:20px}
+.rb[aria-pressed="true"]{background:var(--accent); border-color:var(--accent)}
+.app{gap:12px; padding:12px}
+.kpi{border-radius:8px; box-shadow:none; padding:10px 16px 12px}
+.kpi .kv1 span{font-weight:400}
+.kbar{height:4px; border-radius:2px} .kbar i{border-radius:2px}
+.stage{border-radius:8px; box-shadow:none}
+.speed{border-radius:8px; padding:3px; top:12px} .speed button{border-radius:6px; padding:7px 12px; font-size:14px} .speed button.play{border-radius:6px}
+.toolbar{left:12px; right:12px; bottom:12px} .toolbar .pillbar{border-radius:8px; padding:3px}
+button.tool{border-radius:4px; padding:7px 12px} .toolbar button.tool{border-radius:6px}
+.hint{border-radius:4px; bottom:70px} .chip{border-radius:4px; bottom:70px}
+.side{border-radius:8px; box-shadow:none}
+.rail{width:80px; background:var(--panel); padding:8px 0}
+.rb2{border-radius:0; padding:10px 2px; border-left:3px solid transparent}
+.rb2[aria-selected="true"]{border-left-color:var(--accent); font-weight:500}
+.rb2 .badge{right:12px}
+.pane h1{font:400 22px/1.2 var(--font-body)}
+.seg2{border-radius:8px; padding:2px} .seg2 button{border-radius:6px; padding:8px; font-size:13px}
+.card{border-radius:8px; padding:16px}
+.card-h b{font-weight:500}
+.fld input,.fld select{border-radius:4px; padding:9px 10px}
+.fld input:focus,.fld select:focus{border-color:var(--accent); outline:0; box-shadow:0 0 0 1px var(--accent)}
+button.act{border-radius:4px; box-shadow:none; font-weight:500; padding:10px 18px}
+.actions .tool{border-radius:4px; color:var(--accent); font-weight:500}
+.actions .tool:disabled{color:var(--muted); opacity:.5; cursor:default}
+.actions .tool[aria-pressed="true"]{background:var(--sel); border-color:var(--accent)}
+.actions .tool.act2{background:var(--accent); color:var(--on-accent); border-color:var(--accent)}
+.actions .tool.act2:disabled{background:color-mix(in srgb,var(--muted) 20%, var(--panel)); border-color:var(--line); color:var(--muted)}
+button.danger{color:var(--bad)}
+.selbar button{border-radius:4px}
+.silo{border-radius:4px} .al{border-radius:4px} .al button{border-radius:4px}
+.tag{border-radius:4px; font-weight:500}
+.sw{border-radius:4px}
+.drop{display:block; border:1px dashed var(--line); border-radius:8px; padding:18px; text-align:center; color:var(--accent); font-weight:500; cursor:pointer; background:var(--bg)}
+.drop:hover{background:var(--sel)}
+.card a{color:var(--accent)}
+</style>
+
+<header class="top" role="banner">
+  <div class="brand"><div class="logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/></svg></div>
+    <div><b>Terminal de aceite de pescado</b><small><i></i>Recepción y despacho por PLC</small></div></div>
+  <label class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Buscar lote, camión o silo (ej. S-03)" aria-label="Buscar"></label>
+  <span class="sp"></span>
+  <span class="chip2" id="shChip">PLC · Listo</span>
+  <span class="clockbox"><small id="hDate"></small><b id="hClock">00:00</b></span>
+  <span class="segp" id="segMode" role="group" aria-label="Velocidad de descarga"><button type="button" data-v="auto" aria-pressed="true">Demo</button><button type="button" data-v="real" aria-pressed="false">Tiempo real</button></span>
+  <button class="rb" id="bPres" type="button" aria-pressed="false" title="Recorrido automático para grabar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span>Presentar</span></button>
+  <button class="rb" id="bCsv" type="button" title="Descargar registro (CSV)" aria-label="Descargar registro CSV"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+  <span class="chip2" id="gsNote" hidden></span>
+  <button class="rb" id="bReset" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8M4 4v5h5"/></svg><span>Reiniciar</span></button>
+</header>
+<span id="sub" hidden></span>
+<div class="app">
+  <div class="main">
+    <div class="kpis" aria-label="Indicadores generales">
+      <div class="kpi"><div class="kl">Tonelaje total almacenado</div>
+        <div class="kv1"><span id="kTons">0</span><small id="kTonsOf"></small></div>
+        <div class="kbar" aria-hidden="true"><i id="kTonsBar"></i></div></div>
+      <div class="kpi"><div class="kl">Ocupación total</div>
+        <div class="kv1"><span id="kPct">0 %</span><small id="kPctOf"></small></div>
+        <div class="kbar" aria-hidden="true"><i id="kPctBar"></i></div></div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-label="Maqueta 3D de seis silos de aceite de pescado"></canvas>
+      <div class="speed" role="group" aria-label="Velocidad de simulación">
+        <button class="play" id="bPause" type="button" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span>Pausar</span></button>
+        <button type="button" data-sp="1" aria-pressed="true">1x</button>
+        <button type="button" data-sp="5" aria-pressed="false">5x</button>
+        <button type="button" data-sp="15" aria-pressed="false">15x</button>
+        <button type="button" data-sp="60" aria-pressed="false">60x</button>
+        <button type="button" data-sp="300" aria-pressed="false">300x</button>
+      </div>
+      <div class="hint">Arrastra para girar · clic en un silo para seleccionarlo · rueda para acercar</div>
+      <div class="chip" id="simChip" hidden></div>
+      <div class="toolbar"><div class="pillbar" role="group" aria-label="Vistas y opciones">
+        <button class="tool" data-view="aerea" type="button">Aérea</button>
+        <button class="tool" data-view="frontal" type="button">Frontal</button>
+        <button class="tool" data-view="lateral" type="button">Lateral</button>
+        <button class="tool" data-view="planta" type="button">Planta</button>
+        <button class="tool" data-view="descarga" type="button">Descarga</button>
+        <button class="tool" data-view="plc" type="button">PLC</button>
+        <span class="sep"></span>
+        <button class="tool" id="bCut" type="button" aria-pressed="false">Corte</button>
+        <button class="tool" id="bLab" type="button" aria-pressed="true">Etiquetas</button>
+        <button class="tool" id="bRot" type="button" aria-pressed="false">Girar</button>
+      </div></div>
+      <div id="nogl" hidden>Tu navegador no pudo iniciar WebGL, necesario para ver la maqueta 3D.</div>
+    </div>
+  </div>
+
+  <aside class="side" aria-label="Operación">
+    <nav class="rail" role="tablist" aria-label="Secciones">
+      <button class="rb2" role="tab" type="button" data-t="rec" aria-selected="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Recepción</span></button>
+      <button class="rb2" role="tab" type="button" data-t="desp" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h16v4M4 8h16v12H4zM12 17v-6M9 13l3-3 3 3"/></svg><span>Despacho</span></button>
+      <button class="rb2" role="tab" type="button" data-t="plc" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>PLC</span></button>
+      <button class="rb2" role="tab" type="button" data-t="silos" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/></svg><span>Silos</span></button>
+      <button class="rb2" role="tab" type="button" data-t="term" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14V5a2 2 0 014 0v9a4 4 0 11-4 0z"/></svg><span>Térmico</span></button>
+      <button class="rb2" role="tab" type="button" data-t="cal" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/></svg><span>Calidad</span></button>
+      <button class="rb2" role="tab" type="button" data-t="traz" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>Trazabilidad</span></button>
+      <button class="rb2" role="tab" type="button" data-t="hist" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/></svg><span>Historial</span></button>
+      <button class="rb2" role="tab" type="button" data-t="alarm" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg><span>Alarmas</span><span class="badge" id="badgeAlarm" hidden></span></button>
+      <button class="rb2" role="tab" type="button" data-t="reg" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Registro</span></button>
+      <button class="rb2" role="tab" type="button" data-t="cli" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 13.7c2.6 0 4.5 1.7 4.5 4.3"/></svg><span>Clientes</span></button>
+      <button class="rb2" role="tab" type="button" data-t="dis" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21zM8 12l2 2M11 9l2 2M14 6l2 2"/></svg><span>Diseño</span></button>
+      
+    </nav>
+    <div class="pane" id="pane" data-tab="rec" data-s-rec="a" data-s-plc="a" data-s-hist="a">
+      <div><h1 id="pTitle">Recepción de aceite</h1><p class="psub" id="pSub"></p></div>
+
+      <section class="tab-rec">
+        <div class="seg2" data-for="rec"><button type="button" data-s="a" aria-pressed="true">Ingreso de camión</button><button type="button" data-s="b" aria-pressed="false">Calidad del lote</button></div>
+        <form id="plcForm" autocomplete="off">
+          <div class="card s-rec-a">
+            <div class="card-h"><b>Nueva recepción</b><span class="mono" id="nextLot"></span></div>
+            <p class="req">Todos los campos son obligatorios. La fecha y la hora se registran solas.</p>
+            <div class="grid2">
+              <label class="fld full"><span>Fecha y hora de ingreso (automática)</span><input id="fClock" type="text" readonly tabindex="-1"></label>
+              <label class="fld"><span>N° de lote</span><input id="fLot" type="text" maxlength="14" placeholder="Automático" autocapitalize="characters"></label>
+              <label class="fld"><span>Camión / guía</span><input id="fTruck" type="text" value="CT-1042" maxlength="10"></label>
+              <label class="fld"><span>Estanque destino</span><select id="fTank"></select></label>
+              <label class="fld"><span>Tipo de aceite</span><select id="fOil"></select></label>
+              <label class="fld full chk"><input id="fSpecial" type="checkbox"><span>Receta especial de cliente (permite mezclar otra especie en un silo con aceite distinto)</span></label>
+              <label class="fld full" id="fRecipeW" hidden><span>Cliente de la receta</span><input id="fRecipe" type="text" maxlength="40" placeholder="Nombre del cliente / receta" list="clList" autocomplete="off"></label>
+              <label class="fld"><span>Cantidad (t)</span><input id="fTons" type="number" min="1" step="1" value="30"></label>
+              <label class="fld"><span>Temperatura de llegada (°C)</span><input id="fTemp" type="number" step="0.5" value="25"></label>
+            </div>
+          </div>
+          <div class="card s-rec-b">
+            <div class="card-h"><b>Análisis de laboratorio</b><span class="mono">por lote</span></div>
+            <p class="req">El PLC rechaza el lote si algún valor supera su límite (valores de ejemplo).</p>
+            <div class="grid2">
+              <label class="fld"><span>Índice de acidez (mg KOH/g)</span><input id="fAcid" type="number" step="0.1" min="0" value="1.2"></label>
+              <label class="fld"><span>Índice de peróxidos (meq/kg)</span><input id="fPer" type="number" step="0.1" min="0" value="2.0"></label>
+              <label class="fld"><span>Humedad (%)</span><input id="fHum" type="number" step="0.05" min="0" value="0.20"></label>
+            </div>
+          </div>
+          <select id="fSpeed" hidden><option value="auto">Auto</option><option value="real">Tiempo real</option></select>
+          <div class="actions"><button class="act" id="plcSend" type="submit">Enviar al PLC</button></div>
+          <div class="actions">
+            <button class="tool danger" id="plcStop" type="button">Parada de emergencia</button>
+            <button class="tool" id="plcRestart" type="button">Reiniciar PLC</button>
+          </div>
+        </form>
+        <p class="note plcmsg" id="plcMsg" role="status"></p>
+        <p class="note" id="plcInfo"></p>
+      </section>
+
+      <section class="tab-desp">
+        <form id="dspForm" autocomplete="off">
+          <div class="card">
+            <div class="card-h"><b>Nuevo despacho</b><span class="mono" id="nextLotD"></span></div>
+            <p class="req">Carga un camión cisterna desde un silo. El aceite sale por la misma línea y se descuenta del stock más antiguo primero.</p>
+            <div class="grid2">
+              <label class="fld"><span>N° de lote de despacho</span><input id="fDLot" type="text" maxlength="14" placeholder="Automático" autocapitalize="characters"></label>
+              <label class="fld"><span>Silo de origen</span><select id="fDTank"></select></label>
+              <label class="fld"><span>Camión / guía</span><input id="fDTruck" type="text" value="CT-2001" maxlength="10"></label>
+              <label class="fld"><span>Cliente</span><input id="fDClient" type="text" maxlength="40" placeholder="Elige o escribe el cliente" list="clList" autocomplete="off"></label>
+              <label class="fld full"><span>Dirección de despacho</span><input id="fDAddr" type="text" maxlength="80" placeholder="Calle, número, ciudad" list="clAddrList" autocomplete="off"></label>
+              <label class="fld full"><span>Cantidad a despachar (t)</span><input id="fDTons" type="number" min="1" step="1" value="30"></label>
+            </div>
+            <p class="note" id="dspInfo" style="margin-top:12px"></p>
+          </div>
+          <div class="actions"><button class="act" id="dspSend" type="submit">Despachar</button></div>
+          <div class="actions"><button class="tool danger" id="plcStop2" type="button">Parada de emergencia</button><button class="tool" id="plcRestart2" type="button">Reiniciar PLC</button></div>
+        </form>
+        <p class="note plcmsg" id="plcMsg2" role="status"></p>
+      </section>
+
+      <section class="tab-plc">
+        <div class="seg2" data-for="plc"><button type="button" data-s="a" aria-pressed="true">Secuencia</button><button type="button" data-s="b" aria-pressed="false">Señales E/S</button></div>
+        <div class="card s-plc-a"><div class="card-h"><b>Secuencia del PLC</b><span class="mono" id="plcOrder"></span></div><ol class="steps" id="plcSteps"></ol></div>
+        <div class="card s-plc-b"><div class="card-h"><b>Señales de entrada y salida</b></div><dl class="kv" id="kvIO"></dl></div>
+      </section>
+
+      <section class="tab-silos">
+        <div class="card"><div class="card-h"><b>Seleccionar silo</b></div><div class="selbar" id="selbar" role="group" aria-label="Seleccionar silo"></div>
+          <dl class="kv" id="kvSel"></dl></div>
+        <div class="card"><div class="card-h"><b>Nivel por silo</b><span class="mono">ajuste manual</span></div><div id="silos"></div></div>
+      </section>
+
+      <section class="tab-term">
+        <div class="card"><div class="card-h"><b>Condiciones</b></div>
+          <div class="grid2">
+            <label class="fld"><span>Consigna de serpentín (°C)</span><input id="fSet" type="number" min="15" max="25" step="0.5" value="22"></label>
+            <label class="fld"><span>Temperatura ambiente (°C)</span><input id="fAmb" type="number" min="0" max="45" step="1" value="18"></label>
+          </div>
+          <p class="note" style="margin-top:10px">Con el serpentín en Auto el silo se lleva a la consigna (ideal ≤ 25 °C). Apagado, la temperatura deriva hacia el ambiente: prueba 38 °C para ver la alarma de temperatura alta.</p></div>
+        <div class="card"><div class="card-h"><b>Serpentín por silo</b></div><div id="thermal"></div></div>
+      </section>
+
+      <section class="tab-cal">
+        <div class="card"><div class="card-h"><b>Especificación de recepción</b><span class="mono">editable en el código</span></div><dl class="kv" id="kvQ"></dl></div>
+        <div class="card"><div class="card-h"><b>Últimos lotes analizados</b></div><div class="tbw" id="qTable"></div></div>
+      </section>
+
+      <section class="tab-traz"><div id="traz"></div></section>
+
+      <section class="tab-hist">
+        <div class="seg2" data-for="hist"><button type="button" data-s="a" aria-pressed="true">Niveles</button><button type="button" data-s="b" aria-pressed="false">Movimientos</button><button type="button" data-s="c" aria-pressed="false">Ocupación</button></div>
+        <div class="card s-hist-a"><div class="card-h"><b>Nivel de cada silo</b><span class="mono">% · tiempo simulado</span></div><div id="chLv"></div><div class="legend" id="lgLv"></div></div>
+        <div class="card s-hist-b"><div class="card-h"><b>Aceite movido por tipo</b><span class="mono">toneladas</span></div><div id="chMov"></div><div class="legend"><span><i style="background:var(--c1)"></i>Recibido</span><span><i style="background:var(--c3)"></i>Despachado</span></div></div>
+        <div class="card s-hist-c"><div class="card-h"><b>Ocupación por silo</b><span class="mono">% de 25.000 t</span></div><div id="chOcc"></div></div>
+      </section>
+
+      <section class="tab-alarm">
+        <div class="actions" style="margin-top:0"><button class="tool" id="ackAll" type="button">Reconocer todas</button></div>
+        <div class="alist" id="alarmList"></div>
+      </section>
+
+      <section class="tab-reg">
+        <div class="actions" style="margin-top:0"><button class="tool" id="csvDl" type="button">Descargar CSV</button><button class="tool" id="csvCp" type="button">Copiar CSV</button></div>
+        <p class="note" id="regNote"></p>
+        <div class="card"><div class="tbw" id="recTable"></div></div>
+        <div class="card"><div class="card-h"><b>Importar movimientos</b></div>
+          <p class="req">Formatos: CSV, TSV, TXT, JSON y Excel (.xlsx/.xls). Reconoce las columnas por su nombre, en cualquier orden, y fechas como 25-11-2026 14:30, 2026-11-25 o 25/11/2026.</p>
+          <label class="fld" style="flex-direction:row;gap:8px;align-items:center"><input id="impApply" type="checkbox" checked style="width:auto"><span>Aplicar al modelo (suma a los silos) y enviar a Sheets</span></label>
+          <div class="actions"><label class="drop" for="impF">Elegir archivo</label><input id="impF" type="file" accept=".csv,.tsv,.txt,.json,.xlsx,.xls,text/csv,text/plain,application/json" hidden><button class="tool" id="impTpl" type="button">Descargar plantilla</button></div>
+          <label class="fld" style="margin-top:10px"><span>O pega los datos (con encabezados)</span><textarea id="impTxt" rows="4" spellcheck="false" placeholder="Fecha y hora;Tipo;Lote;Camión;Aceite;Silo;Real (t)&#10;25-11-2026 14:30;Recepción;L261125-001;AB-12;Salmón;Silo 5;28,5" style="width:100%;box-sizing:border-box;font:400 13px var(--font-data);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px"></textarea></label>
+          <div class="actions"><button class="tool act2" id="impGo" type="button">Importar pegado</button></div>
+          <p class="note" id="impNote"></p>
+        </div>
+      </section>
+
+      <section class="tab-cli">
+        <div class="card"><div class="card-h"><b id="cFormT">Nuevo cliente</b></div>
+          <div class="grid2">
+            <label class="fld full"><span>Nombre o razón social *</span><input id="cName" type="text" maxlength="60" autocomplete="off"></label>
+            <label class="fld"><span>RUT</span><input id="cRut" type="text" maxlength="14" placeholder="76.123.456-7" autocomplete="off"></label>
+            <label class="fld"><span>Contacto</span><input id="cContact" type="text" maxlength="40" autocomplete="off"></label>
+            <label class="fld"><span>Teléfono</span><input id="cPhone" type="text" maxlength="20" placeholder="+56 9 ..." autocomplete="off"></label>
+            <label class="fld"><span>Correo</span><input id="cEmail" type="text" maxlength="60" autocomplete="off"></label>
+            <label class="fld full"><span>Dirección de despacho principal *</span><input id="cAddr" type="text" maxlength="80" autocomplete="off"></label>
+            <label class="fld"><span>Ciudad</span><input id="cCity" type="text" maxlength="30" autocomplete="off"></label>
+            <label class="fld"><span>Estado</span><select id="cActive"><option value="1">Activo</option><option value="0">Inactivo</option></select></label>
+            <label class="fld full"><span>Otras direcciones (una por línea)</span><textarea id="cAddrs" rows="2" style="width:100%;box-sizing:border-box;font:400 13px var(--font-data);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px"></textarea></label>
+            <label class="fld full"><span>Notas (recetas, condiciones, etc.)</span><input id="cNotes" type="text" maxlength="120" autocomplete="off"></label>
+          </div>
+          <div class="actions"><button class="tool act2" id="cSave" type="button">Guardar cliente</button><button class="tool" id="cNew" type="button">Limpiar</button></div>
+          <p class="note" id="cMsg"></p>
+        </div>
+        <div class="card"><div class="card-h"><b>Lista de clientes</b></div>
+          <label class="fld"><span>Buscar</span><input id="cFind" type="text" placeholder="Nombre, RUT, ciudad…" autocomplete="off"></label>
+          <div class="actions"><button class="tool" id="cExp" type="button">Descargar CSV</button><label class="drop" for="cImp">Importar CSV</label><input id="cImp" type="file" accept=".csv,.tsv,.txt" hidden></div>
+          <div class="tbw" id="cList" style="margin-top:10px"></div>
+        </div>
+        <datalist id="clList"></datalist><datalist id="clAddrList"></datalist>
+      </section>
+      <section class="tab-dat">
+        <div class="card"><div class="card-h"><b>Google Sheets</b><span class="mono" id="gsState">sin conectar</span></div>
+          <p class="req" id="gsAvail">Guarda cada recepción, despacho y alarma en tu hoja <b>Registro de silos de aceite de pescado</b> (Drive). Se agregan filas nuevas; nada se borra.</p>
+          <label class="fld"><span>Opción A · Dentro de Claude (conector): enlace o ID de tu hoja</span><input id="gsId" type="text" spellcheck="false" autocomplete="off" placeholder="Pega aquí el enlace o ID de tu hoja de Google"></label>
+          <label class="fld" style="margin-top:10px"><span>Opción B · Cualquier lugar (también el archivo descargado): URL de Apps Script</span><input id="gsUrl" type="text" spellcheck="false" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
+          <details class="gsHow"><summary>Cómo crear el script de la opción B</summary>
+            <ol><li>En tu hoja: Extensiones → Apps Script. Borra lo que haya y pega el código.</li><li>Implementar → Nueva implementación → Aplicación web. Ejecutar como: yo. Quién tiene acceso: cualquier persona.</li><li>Autoriza, copia la URL que termina en /exec y pégala arriba.</li></ol>
+            <pre id="gsCode">function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function doGet(e){
+  if (!e || !e.parameter || e.parameter.action !== 'read') return out({ok:true});
+  var ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
+  function rd(n, w){
+    var sh = ss.getSheetByName(n);
+    if (!sh || sh.getLastRow() < 2) return [];
+    return sh.getRange(2, 1, sh.getLastRow() - 1, w).getValues().map(function(r){
+      return r.map(function(v){ return Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, tz, "yyyy-MM-dd'T'HH:mm:ss") : v; });
+    });
+  }
+  return out({ok:true, mov:rd('Movimientos', 14), al:rd('Alarmas', 5)});
+}
+function doPost(e){
+  var d = JSON.parse(e.postData.contents);
+  var sh = SpreadsheetApp.getActive().getSheetByName(d.sheet);
+  if (!sh) return out({ok:false, error:'No existe la hoja ' + d.sheet});
+  sh.getRange(sh.getLastRow() + 1, 1, d.rows.length, d.rows[0].length).setValues(d.rows);
+  return out({ok:true, n:d.rows.length});
+}</pre>
+            <button class="tool" id="gsCopyCode" type="button">Copiar código</button></details>
+          <div class="actions"><button class="tool act2" id="gsConn" type="button">Conectar</button><button class="tool" id="gsSend" type="button" disabled>Enviar pendientes</button><button class="tool" id="gsLoad" type="button" disabled>Cargar desde Sheets</button><button class="tool" id="gsAuto" type="button" aria-pressed="true" disabled>Envío automático</button><button class="tool" id="gsOff" type="button" disabled>Desconectar</button></div>
+          <p class="note" id="gsInfo"></p>
+          <p class="note"><a id="gsLink" target="_blank" rel="noopener noreferrer">Abrir la hoja en Google Sheets</a></p>
+        </div>
+        <div class="card"><div class="card-h"><b>Exportar</b></div>
+          <p class="req">Todo el registro de movimientos, separado por punto y coma, listo para pegar en una hoja.</p>
+          <div class="actions" style="margin:0"><button class="tool" id="csvDl2" type="button">Descargar CSV</button><button class="tool" id="csvCp2" type="button">Copiar CSV</button></div>
+        </div>
+      </section>
+
+      <section class="tab-dis">
+        <div class="card"><div class="card-h"><b>Estilo del 3D</b></div>
+          <label class="fld"><span>Ambiente y colores del gemelo</span><select id="styleSel"><option value="marino">Marino (silos blancos, mar y bosque)</option><option value="industrial">Industrial (silos grafito, naranja)</option><option value="orig">Original</option></select></label>
+        </div>
+        <div class="card"><div class="card-h"><b>Barra de pestañas</b></div>
+          <p class="req">Arrastra cualquier pestaña de la barra lateral para ordenarla (en el celular, mantén pulsado y arrastra). El orden se guarda.</p>
+          <div class="actions"><button class="tool" id="tabReset" type="button">Restablecer orden</button></div>
+        </div>
+        <div class="card"><div class="card-h"><b>Datos de diseño</b></div>
+          <label class="fld" style="margin-bottom:12px"><span>Densidad del aceite (t/m³)</span><input id="rho" type="number" min="0.85" max="0.95" step="0.01" value="0.92"></label>
+          <dl class="kv" id="kvSpec"></dl></div>
+        <div class="card"><div class="card-h"><b>Tipos de aceite</b></div><div class="oils" id="kvOils"></div></div>
+        <p class="note">Todos los silos parten vacíos. Cada silo está dimensionado para 25.000 t; la altura a capacidad nominal cambia con la densidad. El PLC acepta recepciones hasta 98 % de nivel.</p>
+      </section>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  var pn = document.getElementById('pane');
+  var T = {
+    rec:['Recepción de aceite','Registra el ingreso de un camión cisterna a un silo.'],
+    desp:['Despacho de aceite','Carga un camión cisterna desde un silo.'],
+    plc:['PLC','Secuencia de la maniobra y señales de entrada y salida.'],
+    silos:['Silos','Selecciona un silo, revisa su detalle o ajusta niveles a mano.'],
+    term:['Control térmico','Serpentín por silo, consigna y temperatura ambiente.'],
+    cal:['Calidad','Especificación y resultados de laboratorio por lote.'],
+    traz:['Trazabilidad','Qué lotes componen cada silo.'],
+    hist:['Historial','Evolución de niveles y movimientos de aceite.'],
+    alarm:['Alarmas','Eventos del PLC y de los silos, con reconocimiento.'],
+    reg:['Registro','Recepciones y despachos. Se puede exportar a CSV.'],
+    cli:['Clientes','Agrega y administra los datos de tus clientes.'],
+    dat:['Datos','Conecta Google Sheets, exporta e importa el registro.'],
+    dis:['Diseño','Datos de diseño y tipos de aceite.']
+  };
+  function setTab(k){
+    pn.setAttribute('data-tab', k);
+    Array.prototype.forEach.call(document.querySelectorAll('.rb2'), function(o){ o.setAttribute('aria-selected', o.getAttribute('data-t') === k ? 'true' : 'false'); });
+    document.getElementById('pTitle').textContent = T[k][0]; document.getElementById('pSub').textContent = T[k][1];
+    pn.scrollTop = 0; document.dispatchEvent(new CustomEvent('tabchange', {detail:k}));
+  }
+  window.__setTab = setTab; setTab('rec');
+  Array.prototype.forEach.call(document.querySelectorAll('.rb2'), function(b){ b.addEventListener('click', function(){ setTab(b.getAttribute('data-t')); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('.seg2'), function(sg){
+    var f = sg.getAttribute('data-for');
+    Array.prototype.forEach.call(sg.querySelectorAll('button'), function(b){
+      b.addEventListener('click', function(){
+        pn.setAttribute('data-s-' + f, b.getAttribute('data-s'));
+        Array.prototype.forEach.call(sg.querySelectorAll('button'), function(o){ o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        document.dispatchEvent(new CustomEvent('tabchange', {detail:f}));
+      });
+    });
+  });
+})();
+</script>
+<script>
+(function(){
+'use strict';
+
+var NF0 = new Intl.NumberFormat('es-CL', {maximumFractionDigits:0});
+var NF1 = new Intl.NumberFormat('es-CL', {minimumFractionDigits:1, maximumFractionDigits:1});
+var R = 20, H = 24, BASE = 0.6, CAP = 25000, N = 6;
+var rho = 0.92;
+var levels = [0, 0, 0, 0, 0, 0];
+var T_AMB = 18, T_SET = 22, T_LO = 15, T_HI = 30, T_CRIT = 60, ARR_LO = 20, ARR_HI = 30, LV_HI = 95;
+var OILS = [
+  {n:'Aceite de cuerpo de pescado (estándar)', s:'Cuerpo de pescado', d:'Se extrae de los tejidos grasos de pescados azules pequeños (anchoa, sardina, caballa, jurel). Fuente más común; equilibrio directo de EPA y DHA.'},
+  {n:'Aceite de hígado de bacalao', s:'Hígado de bacalao', d:'Se obtiene solo del hígado de este pez. Además de EPA y DHA aporta altas dosis de vitaminas A y D.'},
+  {n:'Aceite de krill', s:'Krill', d:'Proviene del krill antártico. Menos omega-3 por gramo, pero unido a fosfolípidos, y contiene astaxantina (antioxidante).'},
+  {n:'Aceite de salmón', s:'Salmón', d:'Se extrae de salmón y suele conservar su perfil lipídico natural, sin concentrar.'}
+];
+var OIL_COL = [0x1a73e8, 0xffa000, 0xe53935, 0xff6f91];
+OILS[0].m = 'Cuerpo'; OILS[1].m = 'H. bacalao'; OILS[2].m = 'Krill'; OILS[3].m = 'Salmón';
+var types = [null, null, null, null, null, null], recipe = [null, null, null, null, null, null];
+function oilTxt(i){ return types[i] === null ? 'Sin producto' : OILS[types[i]].s + (recipe[i] ? ' · receta ' + recipe[i] : ''); }
+var coil = ['auto', 'auto', 'auto', 'auto', 'auto', 'auto'];
+var comp = [[], [], [], [], [], []];
+var records = [], alarms = [], alarmActive = {}, alarmId = 0, lotSeq = 0;
+var simClock = 0, histAcc = 0, hist = {t:[], v:[]}, timeScale = 1, paused = false, qFilter = '', csvMsg = '';
+var Q = {acid:3.0, per:5.0, hum:0.5};
+var NF2 = new Intl.NumberFormat('es-CL', {minimumFractionDigits:2, maximumFractionDigits:2});
+var temps = [T_AMB, T_AMB, T_AMB, T_AMB, T_AMB, T_AMB], flows = [0, 0, 0, 0, 0, 0];
+var source = 'demo', stamp = null, link = '';
+var names = ['S-01','S-02','S-03','S-04','S-05','S-06'];
+var sel = 0;
+
+function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function alarmOf(i){
+  var a = [];
+  if (levels[i] >= LV_HI) a.push('Nivel alto');
+  if (levels[i] > 1 && temps[i] > T_CRIT) a.push('Temp. crítica');
+  else if (levels[i] > 1 && temps[i] > T_HI) a.push('Temp. alta');
+  if (levels[i] > 1 && temps[i] < T_LO) a.push('Temp. baja');
+  return a;
+}
+function tempText(i){ return (levels[i] > 1 || source === 'file') ? NF1.format(temps[i]) + ' °C' : '—'; }
+function pctText(l){ return (l < 10 ? NF1 : NF0).format(l); }
+function nomVol(){ return CAP / rho; }
+function nomH(){ return Math.min(nomVol() / (Math.PI * R * R), H - 0.9); }
+
+var stage = document.getElementById('stage');
+var canvas = document.getElementById('cv');
+
+var renderer;
+try {
+  renderer = new THREE.WebGLRenderer({canvas: canvas, antialias: true});
+} catch (e) {
+  document.getElementById('nogl').hidden = false;
+  return;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+
+var scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xdddddd, 420, 950);
+var camera = new THREE.PerspectiveCamera(40, 1.5, 1, 2000);
+camera.position.set(165, 120, 210);
+
+var controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.minDistance = 40;
+controls.maxDistance = 520;
+controls.target.set(0, 6, 0);
+controls.autoRotateSpeed = 0.7;
+
+var hemi = new THREE.HemisphereLight(0xffffff, 0x4d5a60, 0.55); scene.add(hemi);
+var sun = new THREE.DirectionalLight(0xffffff, 0.7);
+sun.position.set(-120, 200, 140);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -140; sun.shadow.camera.right = 140;
+sun.shadow.camera.top = 140; sun.shadow.camera.bottom = -140;
+sun.shadow.camera.near = 10; sun.shadow.camera.far = 600;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+/* Terreno, losa y muro de contención */
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({color:0xcccccc, roughness:1}));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true;
+scene.add(ground);
+var slab = new THREE.Mesh(new THREE.PlaneGeometry(164, 112), new THREE.MeshStandardMaterial({color:0xbbbbbb, roughness:0.95}));
+slab.rotation.x = -Math.PI / 2; slab.position.y = 0.01; slab.receiveShadow = true;
+scene.add(slab);
+
+var concrete = new THREE.MeshStandardMaterial({color:0xb4bbb6, roughness:0.9});
+[[0,-56,164.8,0.8],[0,56,164.8,0.8],[-82,0,0.8,112],[82,0,0.8,112]].forEach(function(w){
+  var m = new THREE.Mesh(new THREE.BoxGeometry(w[2], 2.4, w[3]), concrete);
+  m.position.set(w[0], 1.2, w[1]); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+});
+
+/* Materiales compartidos de tuberías */
+var pipeMat = new THREE.MeshStandardMaterial({color:0x6c8a9b, metalness:0.5, roughness:0.4});
+var valveMat = new THREE.MeshStandardMaterial({color:0xb5382a, metalness:0.3, roughness:0.5});
+var steelMat = new THREE.MeshStandardMaterial({color:0x7c8a93, metalness:0.5, roughness:0.5});
+var motorMat = new THREE.MeshStandardMaterial({color:0x2f5f80, metalness:0.4, roughness:0.45});
+
+function pipe(a, b, rad, mat){
+  var dir = new THREE.Vector3().subVectors(b, a);
+  var len = dir.length();
+  var m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, len, 16), mat || pipeMat);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.normalize());
+  m.castShadow = true;
+  scene.add(m);
+  return m;
+}
+function V(x,y,z){ return new THREE.Vector3(x,y,z); }
+
+/* Silos */
+var tanks = [];
+var pickables = [];
+var markers = [];
+var concreteHex = 0x9aa39e;
+
+function rr(x,a,b,w,h,r){
+  x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r);
+  x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath();
+}
+
+function buildTank(i, cx, cz){
+  var g = new THREE.Group(); g.position.set(cx, 0, cz);
+  var plane = new THREE.Plane(new THREE.Vector3(0,0,-1), cz);
+  var clipMats = [];
+  function mat(o){ o.side = THREE.DoubleSide; var m = new THREE.MeshStandardMaterial(o); clipMats.push(m); return m; }
+  function add(mesh, pick){
+    mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh);
+    if (pick){ mesh.userData.idx = i; pickables.push(mesh); }
+    return mesh;
+  }
+
+  var fnd = new THREE.Mesh(new THREE.CylinderGeometry(R+1.6, R+1.6, BASE, 72), new THREE.MeshStandardMaterial({color:concreteHex, roughness:0.9}));
+  fnd.position.y = BASE/2; fnd.receiveShadow = true; fnd.userData.idx = i; pickables.push(fnd); g.add(fnd);
+
+  var shellMat = mat({color:0xc4ccd2, metalness:0.35, roughness:0.5, emissive:0x232b2f});
+  var shell = add(new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 72, 1, true), shellMat), true);
+  shell.position.y = BASE + H/2;
+
+  var bandMat = mat({color:0x8a949b, metalness:0.4, roughness:0.45, emissive:0x000000});
+  var band = new THREE.Mesh(new THREE.CylinderGeometry(R+0.14, R+0.14, 3.2, 72, 1, true), bandMat);
+  band.position.y = BASE + H - 2.6; band.visible = false; g.add(band);
+  var ringMat = mat({color:0xa9b3ba, metalness:0.4, roughness:0.55});
+  for (var k = 1; k <= 5; k++){
+    var ring = new THREE.Mesh(new THREE.CylinderGeometry(R+0.07, R+0.07, 0.16, 72, 1, true), ringMat);
+    ring.position.y = BASE + k * H / 6; g.add(ring);
+  }
+
+  var roofMat = mat({color:0x9eabb3, metalness:0.35, roughness:0.5});
+  var roof = add(new THREE.Mesh(new THREE.ConeGeometry(R+0.25, 2.4, 72), roofMat), true);
+  roof.position.y = BASE + H + 1.2;
+
+  var vent = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.6, 16), roofMat);
+  vent.position.y = BASE + H + 2.4 + 0.7; g.add(vent);
+  var ventCap = new THREE.Mesh(new THREE.ConeGeometry(0.9, 0.5, 16), roofMat);
+  ventCap.position.y = BASE + H + 2.4 + 1.65; g.add(ventCap);
+
+  var platMat = mat({color:0x7d8a92, metalness:0.4, roughness:0.6});
+  var plat = new THREE.Mesh(new THREE.RingGeometry(R, R+2.2, 72), platMat);
+  plat.rotation.x = -Math.PI/2; plat.position.y = BASE + H + 0.03; g.add(plat);
+  [1.1, 0.55].forEach(function(hh){
+    var rail = new THREE.Mesh(new THREE.TorusGeometry(R+2.2, 0.07, 6, 96), platMat);
+    rail.rotation.x = Math.PI/2; rail.position.y = BASE + H + hh; g.add(rail);
+  });
+
+  /* Escalera helicoidal */
+  var a0 = cz < 0 ? -0.35*Math.PI : 0.1*Math.PI;
+  var seg = 70, turns = 0.3, r1 = R+1.0, r2 = R+2.1, pos = [], idx = [], railPts = [];
+  for (var s = 0; s <= seg; s++){
+    var t = s/seg, a = a0 + t*turns*Math.PI*2, y = BASE + 0.2 + t*(H - 0.2);
+    pos.push(Math.cos(a)*r1, y, Math.sin(a)*r1, Math.cos(a)*r2, y, Math.sin(a)*r2);
+    railPts.push(new THREE.Vector3(Math.cos(a)*r2, y+1.05, Math.sin(a)*r2));
+    if (s < seg){ var q = s*2; idx.push(q, q+1, q+2, q+1, q+3, q+2); }
+  }
+  var sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  sg.setIndex(idx); sg.computeVertexNormals();
+  var stairMat = mat({color:0x6b7a84, metalness:0.4, roughness:0.6});
+  g.add(new THREE.Mesh(sg, stairMat));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts), 80, 0.07, 5), stairMat));
+
+  /* Producto */
+  var liquidMat = mat({color:0xdf920f, metalness:0.1, roughness:0.28});
+  var liquid = new THREE.Mesh(new THREE.CylinderGeometry(R-0.12, R-0.12, 1, 72), liquidMat);
+  liquid.userData.idx = i; pickables.push(liquid); g.add(liquid);
+  var cap = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({color:0xf2a62a, roughness:0.5, side:THREE.DoubleSide}));
+  cap.visible = false; g.add(cap);
+
+  /* Marca de selección en el suelo */
+  var mk = new THREE.Mesh(new THREE.RingGeometry(R+1.7, R+3.1, 72), new THREE.MeshBasicMaterial({color:0xa86400, transparent:true, opacity:0.9, side:THREE.DoubleSide}));
+  mk.rotation.x = -Math.PI/2; mk.position.y = 0.05; mk.visible = false; g.add(mk); markers.push(mk);
+
+  /* Etiqueta */
+  var c = document.createElement('canvas'); c.width = 512; c.height = 345;
+  var tex = new THREE.CanvasTexture(c);
+  var spr = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false}));
+  spr.scale.set(22, 14.8, 1); spr.position.set(0, BASE + H + 9.8, 0); spr.renderOrder = 10; g.add(spr);
+
+  scene.add(g);
+
+  /* Conexión a la línea de producto */
+  var zw = cz < 0 ? cz + R : cz - R;
+  pipe(V(cx,1.5,0), V(cx,1.5,zw), 0.5);
+  var fl = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.14, 8, 20), steelMat);
+  fl.position.set(cx, 1.5, cz < 0 ? zw + 0.3 : zw - 0.3); scene.add(fl);
+  var zv = cz < 0 ? -3 : 3;
+  var vm = new THREE.MeshStandardMaterial({color:0xb5382a, metalness:0.3, roughness:0.5});
+  var vb = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), vm); vb.position.set(cx, 1.5, zv); vb.castShadow = true; scene.add(vb);
+  var st = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.2, 8), steelMat); st.position.set(cx, 2.75, zv); scene.add(st);
+  var wh = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.09, 6, 20), vm); wh.rotation.x = Math.PI/2; wh.position.set(cx, 3.4, zv); scene.add(wh);
+
+  return {band:band, mats:{shell:shellMat, ring:ringMat, roof:roofMat, plat:platMat}, roof:roof, i:i, g:g, vm:vm, cx:cx, cz:cz, zw:zw, plane:plane, clipMats:clipMats, fnd:fnd, liquid:liquid, cap:cap, marker:mk, lab:{canvas:c, ctx:c.getContext('2d'), tex:tex, spr:spr}};
+}
+
+var cols = [-52, 0, 52], rows = [-26, 26], n = 0;
+rows.forEach(function(z){ cols.forEach(function(x){ tanks.push(buildTank(n++, x, z)); }); });
+
+/* Línea común y estación de bombeo */
+pipe(V(-91.5,1.5,0), V(68,1.5,0), 0.5);
+for (var px = -60; px <= 60; px += 15){
+  if (px % 52 === 0 && px !== 0) continue;
+  var post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.0, 0.4), steelMat); post.position.set(px, 0.5, 0); scene.add(post);
+}
+var skid = new THREE.Mesh(new THREE.BoxGeometry(11, 0.4, 7.5), new THREE.MeshStandardMaterial({color:0x6e7a80, roughness:0.8}));
+skid.position.set(76, 0.2, 0); skid.receiveShadow = true; scene.add(skid);
+[-2, 2].forEach(function(dz){
+  pipe(V(70,1.5,0), V(70,1.5,dz), 0.5);
+  pipe(V(70,1.5,dz), V(72.6,1.5,dz), 0.5);
+  var pump = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.9, 1.9), steelMat); pump.position.set(73.7, 1.35, dz); pump.castShadow = true; scene.add(pump);
+  var motor = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 3.6, 20), motorMat);
+  motor.rotation.z = Math.PI/2; motor.position.set(77.6, 1.5, dz); motor.castShadow = true; scene.add(motor);
+});
+
+/* Puesto de recepción de camiones cisterna */
+var COUPLE = V(-91.5, 1.5, 0), BAY_X = -100, BAY_Z = -5;
+var road = new THREE.Mesh(new THREE.PlaneGeometry(12, 640), new THREE.MeshStandardMaterial({color:0x9aa49e, roughness:1}));
+road.rotation.x = -Math.PI/2; road.position.set(BAY_X, 0.02, 0); road.receiveShadow = true; scene.add(road);
+var lineMat = new THREE.MeshStandardMaterial({color:0xe9e9e0, roughness:1});
+[-5.6, 5.6].forEach(function(dx){
+  var ln = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 640), lineMat);
+  ln.rotation.x = -Math.PI/2; ln.position.set(BAY_X + dx, 0.035, 0); scene.add(ln);
+});
+var bayPad = new THREE.Mesh(new THREE.PlaneGeometry(8, 30), slab.material);
+bayPad.rotation.x = -Math.PI/2; bayPad.position.set(-90, 0.03, 0); bayPad.receiveShadow = true; scene.add(bayPad);
+[-75, -88].forEach(function(x){
+  var ps = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.0, 0.4), steelMat); ps.position.set(x, 0.5, 0); scene.add(ps);
+});
+var meter = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), motorMat); meter.position.set(-84.5, 1.5, 0); meter.castShadow = true; scene.add(meter);
+var meterTop = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.5, 16), steelMat); meterTop.position.set(-84.5, 2.55, 0); scene.add(meterTop);
+var coupFlange = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.14, 8, 20), steelMat);
+coupFlange.rotation.y = Math.PI/2; coupFlange.position.copy(COUPLE); scene.add(coupFlange);
+var coupCap = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.8, 16), steelMat);
+coupCap.rotation.z = Math.PI/2; coupCap.position.set(COUPLE.x - 0.7, 1.5, 0); scene.add(coupCap);
+var signC = document.createElement('canvas'); signC.width = 512; signC.height = 128;
+var signTex = new THREE.CanvasTexture(signC);
+function drawSign(){
+  var x = signC.getContext('2d'); x.clearRect(0, 0, 512, 128);
+  x.fillStyle = 'rgba(16,24,26,0.9)'; rr(x, 4, 4, 504, 120, 22); x.fill();
+  x.textAlign = 'center'; x.fillStyle = '#ffffff'; x.font = '700 64px "Roboto Condensed","Arial Narrow",sans-serif';
+  x.fillText('RECEPCIÓN', 256, 64);
+  x.fillStyle = '#8ab4f8'; x.font = '500 30px "Roboto Mono",monospace';
+  x.fillText('descarga de camiones', 256, 104);
+  signTex.needsUpdate = true;
+}
+drawSign();
+var sign = new THREE.Sprite(new THREE.SpriteMaterial({map:signTex, transparent:true, depthTest:false}));
+sign.scale.set(14, 3.5, 1); sign.position.set(-91.5, 14, 0); sign.renderOrder = 10; scene.add(sign);
+
+/* Etiquetas */
+function drawLabel(i){
+  var t = tanks[i], c = t.lab.canvas, x = t.lab.ctx, w = c.width, h = c.height, al = alarmOf(i);
+  x.clearRect(0, 0, w, h);
+  x.fillStyle = 'rgba(16,24,26,0.9)'; rr(x, 4, 4, w-8, h-8, 22); x.fill();
+  if (al.length){ x.lineWidth = 8; x.strokeStyle = '#e5534b'; rr(x, 6, 6, w-12, h-12, 20); x.stroke(); }
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.fillStyle = '#ffffff'; x.font = '700 84px "Roboto Condensed","Arial Narrow",sans-serif';
+  x.fillText(names[i], w/2, 90);
+  x.fillStyle = '#aecbfa'; x.font = '600 36px "Roboto","Arial",sans-serif';
+  x.fillText(oilTxt(i), w/2, 138);
+  x.fillStyle = '#c9d6da'; x.font = '500 34px "Roboto Mono",monospace';
+  x.fillText('Cap. máx ' + NF0.format(CAP) + ' t', w/2, 184);
+  x.fillStyle = '#8ab4f8'; x.font = '600 46px "Roboto Mono",monospace';
+  x.fillText(pctText(levels[i]) + ' %  ·  ' + NF0.format(levels[i]/100*CAP) + ' t', w/2, 250);
+  x.fillStyle = al.length ? '#ff8f88' : '#81c995'; x.font = '500 34px "Roboto Mono",monospace';
+  x.fillText(al.length ? al[0] + ' · ' + tempText(i) : tempText(i), w/2, 308);
+  t.lab.tex.needsUpdate = true;
+}
+
+var cutOn = false;
+function applyLevel(i, force){
+  var t = tanks[i];
+  if (levels[i] < 0.0005){ types[i] = null; recipe[i] = null; comp[i] = []; }
+  var bc = types[i] === null ? 0x8a949b : OIL_COL[types[i]];
+  if (t.band.userData.c !== bc){ t.band.userData.c = bc; t.band.material.color.setHex(bc); t.band.material.emissive.setHex(types[i] === null ? 0 : bc); t.band.material.emissiveIntensity = 0.45; }
+  var h = levels[i]/100 * nomH();
+  var vis = h > 0.03;
+  t.liquid.visible = vis; t.cap.visible = vis && cutOn;
+  if (vis){
+    t.liquid.scale.y = h; t.liquid.position.y = BASE + h/2;
+    t.cap.scale.set(2*(R-0.12), h, 1); t.cap.position.y = BASE + h/2;
+  }
+  var now = performance.now();
+  if (force || !t.lastLab || now - t.lastLab > 90){ t.lastLab = now; drawLabel(i); }
+}
+
+/* Tema */
+function applyTheme(){
+  var bg = css('--scene'), st = (typeof STY !== 'undefined' && STY[curStyle]) || null, dk = new THREE.Color(bg); dk = (dk.r + dk.g + dk.b) / 3 < 0.25;
+  if (st && st.sky){
+    var sk = dk ? st.sky.dark : st.sky.light, cv = document.createElement('canvas'); cv.width = 4; cv.height = 256;
+    var cx2 = cv.getContext('2d'), gr = cx2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, sk[0]); gr.addColorStop(0.6, sk[1]); gr.addColorStop(1, sk[1]); cx2.fillStyle = gr; cx2.fillRect(0, 0, 4, 256);
+    var skyT = new THREE.CanvasTexture(cv); skyT.encoding = THREE.sRGBEncoding; scene.background = skyT; scene.fog.color.set(sk[1]);
+    var gl = dk ? st.ground.dark : st.ground.light;
+    ground.material.color.set(gl[0]); slab.material.color.set(gl[1]); road.material.color.set(gl[2]);
+  } else {
+    scene.background = new THREE.Color(bg); scene.fog.color.set(bg);
+    ground.material.color.set(css('--ground')); slab.material.color.set(css('--slab')); road.material.color.set(css('--road'));
+  }
+  var ac = css('--accent');
+  markers.forEach(function(m){ m.material.color.set(ac); });
+}
+applyTheme();
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+/* ===== Estilos visuales del 3D ===== */
+var curStyle = 'marino';
+try { curStyle = localStorage.getItem('gemeloStyle') || 'marino'; } catch (e){}
+var STY = {
+  orig:{},
+  marino:{
+    tone:0.82, shell:{c:0xf3f6f9, m:0.2, r:0.38, e:0x151a1f}, ring:{c:0xc9d3dc, m:0.35, r:0.5}, roof:{c:0x15395c, m:0.45, r:0.35}, plat:{c:0x3b4652, m:0.5, r:0.5}, band:true, dome:true,
+    sky:{light:['#2d7fd8', '#cfe8ff'], dark:['#050b1c', '#1a2b4d']}, ground:{light:['#3f8f3a', '#7d8a98', '#343b44'], dark:['#14301f', '#2a3548', '#1a1f29']},
+    sun:{c:0xfff2dd, i:1.0}, hemi:{sky:0xdfeaff, gr:0x4f5a45, i:0.62}, fog:[650, 1500], env:{sea:true, trees:true, poles:true, clouds:true, hills:true}, wall:0xdfe5ea
+  },
+  industrial:{
+    tone:0.82, shell:{c:0x59656f, m:0.65, r:0.34, e:0x0a0e12}, ring:{c:0x363f48, m:0.6, r:0.4}, roof:{c:0xd5dce2, m:0.4, r:0.4}, plat:{c:0xe0852b, m:0.4, r:0.5}, band:true, dome:true,
+    sky:{light:['#5d93d1', '#f3e7d3'], dark:['#0a0f1d', '#2a2233']}, ground:{light:['#8c8566', '#5f6770', '#30363c'], dark:['#242820', '#2f3640', '#181c22']},
+    sun:{c:0xffe7c4, i:1.05}, hemi:{sky:0xffe9d0, gr:0x504a42, i:0.6}, fog:[650, 1500], env:{sea:false, trees:false, poles:true, clouds:true, hills:true}, wall:0xb8bec4
+  }
+};
+var env = new THREE.Group(); env.visible = false; scene.add(env);
+(function buildEnv(){
+  function part(name, o){ o.userData.part = name; env.add(o); return o; }
+  /* Mar y playa al fondo */
+  var sand = new THREE.Mesh(new THREE.PlaneGeometry(1400, 40), new THREE.MeshStandardMaterial({color:0xe4d3a2, roughness:1}));
+  sand.rotation.x = -Math.PI/2; sand.position.set(0, 0.0, -350); sand.receiveShadow = true; part('sea', sand);
+  var wm = new THREE.MeshStandardMaterial({color:0x1f86c9, roughness:0.22, metalness:0.15}), sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 420), wm);
+  sea.rotation.x = -Math.PI/2; sea.position.set(0, 0.0, -570); part('sea', sea);
+  var foam = new THREE.Mesh(new THREE.PlaneGeometry(1400, 6), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.55}));
+  foam.rotation.x = -Math.PI/2; foam.position.set(0, 0.03, -362); part('sea', foam);
+  /* Muelle */
+  var pier = new THREE.Mesh(new THREE.BoxGeometry(10, 0.8, 120), new THREE.MeshStandardMaterial({color:0x8a7a66, roughness:0.9})); pier.position.set(-100, 0.5, -400); pier.castShadow = true; part('sea', pier);
+  /* Cerros lejanos */
+  [[-420,-720,300,70,0x5f8f72],[-120,-760,380,95,0x4f8068],[250,-730,340,80,0x6a9a7d],[520,-700,260,60,0x5a8a70],[-640,-690,240,55,0x6a9a7d]].forEach(function(h){
+    var m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({color:h[4], roughness:1}));
+    m.scale.set(h[2], h[3], 90); m.position.set(h[0], 0, h[1]); part('hills', m);
+  });
+  /* Árboles */
+  var tr = new THREE.MeshStandardMaterial({color:0x6b4a2f, roughness:1}), l1 = new THREE.MeshStandardMaterial({color:0x1a5e2e, roughness:0.9}), l2 = new THREE.MeshStandardMaterial({color:0x27803f, roughness:0.9});
+  var seed = 7; function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  for (var k = 0; k < 70; k++){
+    var x = (rnd() - 0.5) * 520, z = (rnd() - 0.5) * 520 + 40;
+    if ((Math.abs(x) < 112 && Math.abs(z) < 82) || Math.abs(x + 100) < 14 || z < -300) continue;
+    var g = new THREE.Group(), sc = 0.8 + rnd() * 0.9;
+    var t = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 4, 8), tr); t.position.y = 2; g.add(t);
+    var c1 = new THREE.Mesh(new THREE.ConeGeometry(4.2, 8, 10), l1); c1.position.y = 7; g.add(c1);
+    var c2 = new THREE.Mesh(new THREE.ConeGeometry(3.1, 6.5, 10), l2); c2.position.y = 11; g.add(c2);
+    g.traverse(function(o){ if (o.isMesh){ o.castShadow = true; } });
+    g.scale.setScalar(sc); g.position.set(x, 0, z); part('trees', g);
+  }
+  /* Postes de luz en el perímetro */
+  var pm = new THREE.MeshStandardMaterial({color:0x3a4650, metalness:0.5, roughness:0.5}), lm = new THREE.MeshStandardMaterial({color:0xfff3c4, emissive:0xffe08a, emissiveIntensity:0.9});
+  [[-88,-60],[0,-60],[88,-60],[-88,60],[0,60],[88,60],[92,0]].forEach(function(q){
+    var g = new THREE.Group();
+    var p = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 14, 8), pm); p.position.y = 7; p.castShadow = true; g.add(p);
+    var a = new THREE.Mesh(new THREE.BoxGeometry(3, 0.3, 0.3), pm); a.position.set(1.2, 14, 0); g.add(a);
+    var l = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 0.9), lm); l.position.set(2.4, 13.7, 0); g.add(l);
+    g.position.set(q[0], 0, q[1]); part('poles', g);
+  });
+  /* Nubes */
+  var cc = document.createElement('canvas'); cc.width = cc.height = 128; var cx = cc.getContext('2d'), gr = cx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 128, 128);
+  var ct = new THREE.CanvasTexture(cc);
+  [[-300,260,-500],[-120,300,-560],[120,270,-520],[330,310,-580],[520,280,-480],[-520,290,-450]].forEach(function(q){
+    for (var j = 0; j < 4; j++){
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({map:ct, transparent:true, opacity:0.9, depthWrite:false, fog:false}));
+      sp.scale.set(190 + j * 20, 70 + j * 8, 1); sp.position.set(q[0] + (j - 1.5) * 70, q[1] + (j % 2) * 10, q[2]); part('clouds', sp);
+    }
+  });
+})();
+var wallMeshes = [];
+scene.traverse(function(o){ if (o.isMesh && o.material === concrete) wallMeshes.push(o); });
+var domeGeo = null, coneGeo = null;
+function applyStyle(name){
+  var st = STY[name] || {}; curStyle = STY[name] ? name : 'orig';
+  try { localStorage.setItem('gemeloStyle', curStyle); } catch (e){}
+  var orig = !STY[curStyle] || curStyle === 'orig';
+  var S = orig ? {shell:{c:0xc4ccd2, m:0.35, r:0.5, e:0x232b2f}, ring:{c:0xa9b3ba, m:0.4, r:0.55}, roof:{c:0x9eabb3, m:0.35, r:0.5}, plat:{c:0x7d8a92, m:0.4, r:0.6}, sun:{c:0xffffff, i:0.7}, hemi:{sky:0xffffff, gr:0x4d5a60, i:0.55}, fog:[420, 950], wall:0xb4bbb6} : st;
+  var tone = !orig;
+  renderer.outputEncoding = tone ? THREE.sRGBEncoding : THREE.LinearEncoding;
+  renderer.toneMapping = tone ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = tone ? st.tone : 1;
+  function set(m, v){ m.color.setHex(v.c); m.metalness = v.m; m.roughness = v.r; if (v.e !== undefined) m.emissive.setHex(v.e); }
+  if (!coneGeo && tanks[0]) coneGeo = tanks[0].roof.geometry;
+  if (!domeGeo){
+    var hh = 2.9, Rs = (R * R + hh * hh) / (2 * hh); domeGeo = new THREE.SphereGeometry(Rs, 72, 20, 0, Math.PI * 2, 0, Math.asin(R / Rs)); domeGeo.translate(0, -(Rs - hh), 0);
+  }
+  tanks.forEach(function(t){
+    set(t.mats.shell, S.shell); if (S.shell.e === undefined) t.mats.shell.emissive.setHex(0x000000);
+    set(t.mats.ring, S.ring); set(t.mats.roof, S.roof); set(t.mats.plat, S.plat);
+    t.band.visible = !orig && !!st.band;
+    t.roof.geometry = (!orig && st.dome) ? domeGeo : coneGeo; t.roof.position.y = BASE + H + ((!orig && st.dome) ? 0 : 1.2);
+  });
+  hemi.color.setHex(S.hemi.sky); hemi.groundColor.setHex(S.hemi.gr); hemi.intensity = S.hemi.i; sun.color.setHex(S.sun.c); sun.intensity = S.sun.i;
+  scene.fog.near = S.fog[0]; scene.fog.far = S.fog[1];
+  wallMeshes.forEach(function(m){ m.material.color.setHex(S.wall); });
+  env.visible = !orig; env.children.forEach(function(o){ o.visible = !orig && !!st.env[o.userData.part]; });
+  scene.traverse(function(o){ if (o.material){ (Array.isArray(o.material) ? o.material : [o.material]).forEach(function(m){ m.needsUpdate = true; }); } });
+  applyTheme();
+  var sel = document.getElementById('styleSel'); if (sel) sel.value = curStyle;
+}
+applyStyle(curStyle);
+
+/* Vistas */
+var views = {
+  aerea:   {p:[165,120,210], t:[0,6,0]},
+  frontal: {p:[0,45,265],    t:[0,10,0]},
+  lateral: {p:[265,45,0],    t:[0,10,0]},
+  planta:  {p:[0,330,40],    t:[0,0,0]},
+  descarga:{p:[-18,62,118], t:[-72,6,-12]},
+  plc:{p:[-100,6.5,23], t:[-89,5.5,12.5]}
+};
+var tween = null;
+var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function viewDescarga(){
+  var t = tanks[simTarget], mx = (COUPLE.x + t.cx)/2, mz = t.cz/2, span = Math.abs(t.cx - COUPLE.x);
+  return {p:[mx - 72 - span*0.4, 50 + span*0.3, mz + 58 + span*0.35], t:[mx, 8, mz]};
+}
+function goView(k){
+  var v = k === 'descarga' ? viewDescarga() : views[k]; if (!v) return;
+  tween = {t0:performance.now(), dur:reduce ? 1 : 800,
+    p0:camera.position.clone(), q0:controls.target.clone(),
+    p1:new THREE.Vector3(v.p[0],v.p[1],v.p[2]), q1:new THREE.Vector3(v.t[0],v.t[1],v.t[2])};
+}
+controls.addEventListener('start', function(){ tween = null; });
+Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function(b){
+  b.addEventListener('click', function(){ goView(b.dataset.view); });
+});
+
+/* Opciones */
+function toggle(btn, fn){
+  btn.addEventListener('click', function(){
+    var on = btn.getAttribute('aria-pressed') !== 'true';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false'); fn(on);
+  });
+}
+function updateCuts(){
+  if (!cutOn) return;
+  tanks.forEach(function(t){
+    var dx = t.cx - camera.position.x, dz = t.cz - camera.position.z, L = Math.sqrt(dx*dx + dz*dz) || 1;
+    dx /= L; dz /= L;
+    t.plane.normal.set(dx, 0, dz); t.plane.constant = -(dx*t.cx + dz*t.cz);
+    t.cap.rotation.y = Math.atan2(-dx, -dz);
+  });
+}
+function setCut(on){
+  cutOn = on;
+  tanks.forEach(function(t){
+    t.clipMats.forEach(function(m){ m.clippingPlanes = on ? [t.plane] : null; m.needsUpdate = true; });
+    t.cap.visible = on && t.liquid.visible;
+  });
+  document.getElementById('bCut').setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+toggle(document.getElementById('bCut'), setCut);
+toggle(document.getElementById('bLab'), function(on){ tanks.forEach(function(t){ t.lab.spr.visible = on; }); sign.visible = on; });
+toggle(document.getElementById('bRot'), function(on){ controls.autoRotate = on; });
+
+/* Selección con clic */
+var ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), down = null;
+canvas.addEventListener('pointerdown', function(e){ down = {x:e.clientX, y:e.clientY}; });
+canvas.addEventListener('pointerup', function(e){
+  if (!down) return;
+  var dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
+  if (dx*dx + dy*dy > 25) return;
+  var r = canvas.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left)/r.width)*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1);
+  ray.setFromCamera(ptr, camera);
+  var hit = ray.intersectObjects(pickables, false)[0];
+  if (hit) select(hit.object.userData.idx);
+});
+
+/* Panel */
+var silosEl = document.getElementById('silos');
+var rowEls = [];
+names.forEach(function(nm, i){
+  var d = document.createElement('div'); d.className = 'silo';
+  d.innerHTML = '<span class="nm"></span><input type="range" min="0" max="100" step="1"><span class="pc"></span><span class="sub"></span>';
+  d.querySelector('.nm').textContent = nm;
+  var inp = d.querySelector('input'); inp.setAttribute('aria-label', 'Nivel de ' + nm + ' en porcentaje');
+  d.addEventListener('click', function(){ select(i); });
+  inp.addEventListener('input', function(){
+    levels[i] = +inp.value; applyLevel(i); select(i); refresh();
+  });
+  silosEl.appendChild(d); rowEls.push(d);
+});
+
+var selBtns = [];
+names.forEach(function(nm, i){
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = nm;
+  b.addEventListener('click', function(){ select(i); });
+  document.getElementById('selbar').appendChild(b); selBtns.push(b);
+});
+
+function kv(el, rows){
+  el.innerHTML = '';
+  rows.forEach(function(r){
+    var dt = document.createElement('dt'); dt.textContent = r[0];
+    var dd = document.createElement('dd'); dd.textContent = r[1];
+    el.appendChild(dt); el.appendChild(dd);
+  });
+}
+function litersOf(tons){ return tons / rho * 1000; }
+
+function refresh(){
+  var total = 0;
+  levels.forEach(function(l, i){
+    var tons = l/100*CAP; total += tons;
+    var row = rowEls[i], inp = row.querySelector('input');
+    if (+inp.value !== Math.round(l)) inp.value = Math.round(l);
+    inp.style.setProperty('--p', l + '%');
+    row.querySelector('.pc').textContent = pctText(l) + ' %';
+    var al = alarmOf(i);
+    row.classList.toggle('alarm', al.length > 0);
+    row.querySelector('.sub').textContent = (types[i] !== null ? oilTxt(i) + ' · ' : '') + NF0.format(tons) + ' t · ' + NF0.format(litersOf(tons)) + ' L · ' + tempText(i) + (al.length ? ' · ' + al.join(', ') : '');
+  });
+  var occ = total/(CAP*N)*100;
+  document.getElementById('kTons').textContent = NF0.format(total) + ' t';
+  document.getElementById('kTonsOf').textContent = 'de ' + NF0.format(CAP*N) + ' t · ' + NF1.format(litersOf(total)/1e6) + ' M L';
+  document.getElementById('kPct').textContent = NF1.format(occ) + ' %';
+  document.getElementById('kPctOf').textContent = 'libre ' + NF0.format(CAP*N - total) + ' t';
+  document.getElementById('kTonsBar').style.width = occ + '%';
+  document.getElementById('kPctBar').style.width = occ + '%';
+
+  var tons = levels[sel]/100*CAP, hProd = levels[sel]/100*nomH();
+  kv(document.getElementById('kvSel'), [
+    ['Tipo de aceite', types[sel] !== null ? OILS[types[sel]].n + (recipe[sel] ? ' · receta ' + recipe[sel] : '') : 'Sin producto'],
+    ['Producto', NF0.format(tons) + ' t'],
+    ['Volumen', NF0.format(tons/rho) + ' m³'],
+    ['Litros', NF0.format(litersOf(tons)) + ' L'],
+    ['Altura de producto', NF1.format(hProd) + ' m'],
+    ['Espacio libre en el manto', NF1.format(H - hProd) + ' m'],
+    ['Temperatura', tempText(sel)],
+    ['Caudal', flows[sel] === 0 ? 'Sin flujo' : (flows[sel] > 0 ? 'Recibiendo ' : 'Despachando ') + NF0.format(Math.abs(flows[sel])) + ' t/h'],
+    ['Alarmas', alarmOf(sel).length ? alarmOf(sel).join(', ') : 'Sin alarmas']
+  ]);
+  var oe = document.getElementById('kvOils');
+  if (!oe.firstChild) OILS.forEach(function(o){
+    var h = document.createElement('p'); h.className = 'on'; h.textContent = o.n;
+    var d = document.createElement('p'); d.className = 'od'; d.textContent = o.d;
+    oe.appendChild(h); oe.appendChild(d);
+  });
+  kv(document.getElementById('kvSpec'), [
+    ['Diámetro', NF0.format(2*R) + ' m'],
+    ['Altura del manto', NF0.format(H) + ' m'],
+    ['Volumen bruto', NF0.format(Math.PI*R*R*H) + ' m³'],
+    ['Capacidad nominal', NF0.format(CAP) + ' t'],
+    ['Volumen nominal', NF0.format(nomVol()) + ' m³'],
+    ['Altura a capacidad nominal', NF1.format(nomH()) + ' m'],
+    ['Temperatura de almacenamiento', 'ideal ≤ ' + 25 + ' °C'],
+    ['Recepción aceptada', ARR_LO + ' a ' + ARR_HI + ' °C'],
+    ['Alarma temperatura alta', '> ' + T_HI + ' °C'],
+    ['Límite de daño', T_CRIT + ' °C']
+  ]);
+  document.getElementById('sub').textContent =
+    N + ' silos de ' + NF0.format(CAP) + ' t · ' + NF0.format(CAP*N) + ' t de capacidad nominal · Ø ' + (2*R) + ' m × ' + H + ' m';
+}
+
+function select(i){
+  sel = i;
+  if (typeof sim === 'object' && sim && !sim.started){
+    if (simTarget !== i){ sim.msg = ''; sim.base = 0; sim.live = 0; }
+    simTarget = i; document.getElementById('fTank').value = String(i); document.getElementById('fDTank').value = String(i);
+  }
+  rowEls.forEach(function(r, k){ r.classList.toggle('sel', k === i); });
+  selBtns.forEach(function(b, k){ b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
+  tanks.forEach(function(t, k){
+    t.marker.visible = (k === i);
+    t.fnd.material.color.setHex(k === i ? 0x7baaf7 : concreteHex);
+  });
+  refresh();
+}
+
+document.getElementById('rho').addEventListener('change', function(){
+  var v = parseFloat(this.value);
+  if (!isFinite(v)) v = 0.92;
+  rho = Math.min(0.95, Math.max(0.85, v)); this.value = rho.toFixed(2);
+  for (var i = 0; i < N; i++) applyLevel(i);
+  refresh();
+});
+
+for (var i = 0; i < N; i++) applyLevel(i);
+select(0);
+if (document.fonts && document.fonts.ready){
+  document.fonts.ready.then(function(){ for (var i = 0; i < N; i++) drawLabel(i); drawSign(); });
+}
+
+/* PLC de recepción: ingreso manual de datos, enclavamientos, secuencia y animación */
+var simTarget = 0;
+var sim = {started:false};
+var RATE_TH = 120, TRUCK_T = 30, AUTO_S = 15, LV_MAX = 98;
+var Z_FAR = 230, Z_BAY = BAY_Z;
+var GREEN = 0x2f9e57, RED = 0xb5382a;
+var cRed = new THREE.Color(RED), cGreen = new THREE.Color(GREEN);
+var STEPS = [
+  {k:'RECIBIDO', t:'Datos recibidos'},
+  {k:'VALIDANDO', t:'Validar capacidad, nivel y temperatura'},
+  {k:'LLEGADA', t:'Camión en posición'},
+  {k:'CONECTAR', t:'Manguera conectada'},
+  {k:'ABRIR', t:'Abrir válvula del estanque'},
+  {k:'BOMBA', t:'Arrancar bomba P-01'},
+  {k:'DESCARGA', t:'Transferencia y totalizador'},
+  {k:'CIERRE', t:'Parar bomba y cerrar válvula'},
+  {k:'DESCONEXION', t:'Desconectar y registrar ticket'}
+];
+var STATE_LABEL = {IDLE:'Listo', RECIBIDO:'Datos recibidos', VALIDANDO:'Validando', LLEGADA:'Camión llegando', CONECTAR:'Conectando manguera',
+  ABRIR:'Abriendo válvula', BOMBA:'Arrancando bomba', DESCARGA:'Descargando', CIERRE:'Cerrando válvula', DESCONEXION:'Desconectando',
+  FIN:'Recepción completa', FALLA:'Falla'};
+function stLabel(st){
+  var out = plc.order && plc.order.dir === 'out';
+  if (st === 'DESCARGA') return out ? 'Despachando' : 'Descargando';
+  if (st === 'FIN') return out ? 'Despacho completo' : 'Recepción completa';
+  return STATE_LABEL[st];
+}
+var DUR = {RECIBIDO:1.0, VALIDANDO:1.4, LLEGADA:5.5, CONECTAR:1.8, ABRIR:1.5, BOMBA:1.5, CIERRE:1.5, DESCONEXION:1.8};
+var plc = {state:'IDLE', t:0, order:null, delivered:0, flow:0, pump:0, valve:0, hose:0, estop:false, fault:'', note:'', tripped:false,
+  failIdx:-1, log:[], msg:'', msgBad:false};
+var truck = null, flowT = 0, uiT = 0;
+
+/* Bomba P-01 en la línea de recepción */
+var pumpBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 1.8), steelMat); pumpBody.position.set(-88, 1.5, 0); pumpBody.castShadow = true; scene.add(pumpBody);
+var pumpMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 2.2, 24), motorMat); pumpMotor.position.set(-88, 3.5, 0); pumpMotor.castShadow = true; scene.add(pumpMotor);
+var pumpFan = new THREE.Group(); pumpFan.position.set(-88, 4.7, 0);
+pumpFan.add(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.25), steelMat), new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.08, 1.5), steelMat));
+scene.add(pumpFan);
+
+/* Tablero del PLC con pantalla HMI y rack de entradas y salidas */
+var PLC_X = -89, PLC_Z = 12.5;
+var pc = document.createElement('canvas'); pc.width = 800; pc.height = 960;
+var pctx = pc.getContext('2d'), ptex = new THREE.CanvasTexture(pc), plcSig = '';
+var cab = new THREE.Group(); cab.position.set(PLC_X, 3.84, PLC_Z); cab.rotation.y = -Math.PI / 4; cab.scale.set(1.6, 1.6, 1.6);
+var cabBody = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.2, 1.4), new THREE.MeshStandardMaterial({color:0xaeb7bb, metalness:0.3, roughness:0.6}));
+cabBody.castShadow = true; cab.add(cabBody);
+var plinth = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.4, 1.7), concrete); plinth.position.y = -2.3; cab.add(plinth);
+var cabFace = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 3.6), new THREE.MeshBasicMaterial({map:ptex}));
+cabFace.position.z = 0.71; cab.add(cabFace);
+var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.8, 10), steelMat); pole.position.y = 2.5; cab.add(pole);
+function lampMat(color, y){
+  var m = new THREE.MeshStandardMaterial({color:color, emissive:color, emissiveIntensity:0.08, roughness:0.4});
+  var l = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.32, 16), m); l.position.y = y; cab.add(l); return m;
+}
+var mG = lampMat(0x2fbf6a, 3.0), mA = lampMat(0xf0a63a, 3.34), mR = lampMat(0xe5534b, 3.68);
+scene.add(cab);
+function beacon(){
+  var st = plc.state, g = 0.08, a = 0.08, r = 0.08;
+  if (st === 'FALLA') r = (Math.floor(performance.now() / 400) % 2) ? 2.2 : 0.4;
+  else if (st === 'DESCARGA' || st === 'BOMBA') g = 2.2;
+  else if (st === 'IDLE' || st === 'FIN') g = 0.5;
+  else a = 2.0;
+  mG.emissiveIntensity = g; mA.emissiveIntensity = a; mR.emissiveIntensity = r;
+}
+
+/* Señal de control del PLC hacia la válvula del estanque */
+var ctrlGeo = new THREE.BufferGeometry().setFromPoints([V(0,0,0), V(0,1,0)]);
+var ctrlLine = new THREE.Line(ctrlGeo, new THREE.LineDashedMaterial({color:0xf0a63a, dashSize:1.4, gapSize:0.9, depthTest:false, transparent:true, opacity:0.95}));
+ctrlLine.renderOrder = 7; ctrlLine.frustumCulled = false; ctrlLine.visible = false; scene.add(ctrlLine);
+function aimCtrl(i){
+  var t = tanks[i], zv = t.cz < 0 ? -3 : 3;
+  ctrlGeo.setFromPoints([V(PLC_X, 6.5, PLC_Z), V(t.cx, 3.6, zv)]);
+  ctrlLine.computeLineDistances();
+}
+
+/* Camión cisterna */
+function buildTruck(id, tons){
+  var g = new THREE.Group(), wheels = [];
+  function box(w, h, d, x, y, z, color, met){
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({color:color, metalness:met || 0.2, roughness:0.55}));
+    m.position.set(x, y, z); m.castShadow = true; g.add(m); return m;
+  }
+  box(2.4, 0.4, 12.4, 0, 1.0, 0.2, 0x2b3236);
+  box(2.5, 2.7, 2.5, 0, 2.55, -5.2, 0x1f5f8b);
+  box(2.3, 1.0, 0.1, 0, 3.0, -6.47, 0x10181c, 0.6);
+  box(2.6, 0.4, 0.4, 0, 1.0, -6.6, 0x1c2124);
+  box(0.3, 0.2, 0.1, -0.9, 1.0, 6.45, 0xc22b2b); box(0.3, 0.2, 0.1, 0.9, 1.0, 6.45, 0xc22b2b);
+  var tankMat = new THREE.MeshStandardMaterial({color:0xd5dbde, metalness:0.75, roughness:0.3});
+  var tk = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 8.4, 32), tankMat);
+  tk.rotation.x = Math.PI/2; tk.position.set(0, 2.65, 1.4); tk.castShadow = true; g.add(tk);
+  [-2.8, 5.6].forEach(function(z){
+    var c = new THREE.Mesh(new THREE.SphereGeometry(1.2, 24, 12), tankMat);
+    c.scale.set(1, 1, 0.45); c.position.set(0, 2.65, z); g.add(c);
+  });
+  var bandMat = new THREE.MeshStandardMaterial({color:0x1f5f8b, roughness:0.5});
+  [-1, 1.4, 3.8].forEach(function(z){
+    var b = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.22, 0.18, 32), bandMat);
+    b.rotation.x = Math.PI/2; b.position.set(0, 2.65, z); g.add(b);
+  });
+  box(0.7, 0.1, 7, 0, 3.9, 1.4, 0x7d8a92, 0.4);
+  var hatch = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.25, 16), steelMat); hatch.position.set(0, 4.0, 1.4); g.add(hatch);
+  var wheelMat = new THREE.MeshStandardMaterial({color:0x15191b, roughness:0.9});
+  var hubMat = new THREE.MeshStandardMaterial({color:0x9aa3a8, metalness:0.6, roughness:0.4});
+  [-4.8, 3.0, 4.5].forEach(function(z){
+    [-1.15, 1.15].forEach(function(x){
+      var wg = new THREE.Group(); wg.position.set(x, 0.55, z);
+      var tire = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.42, 20), wheelMat);
+      tire.rotation.z = Math.PI/2; tire.castShadow = true; wg.add(tire);
+      var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.46, 12), hubMat);
+      hub.rotation.z = Math.PI/2; wg.add(hub);
+      var lug = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.1, 0.5), hubMat); wg.add(lug);
+      g.add(wg); wheels.push(wg);
+    });
+  });
+  var outlet = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.8, 12), steelMat);
+  outlet.rotation.z = Math.PI/2; outlet.position.set(1.5, 1.1, 5.0); g.add(outlet);
+  var lc = document.createElement('canvas'); lc.width = 320; lc.height = 110; var lx = lc.getContext('2d');
+  lx.fillStyle = 'rgba(16,24,26,0.9)'; rr(lx, 3, 3, 314, 104, 18); lx.fill(); lx.textAlign = 'center';
+  lx.fillStyle = '#ffffff'; lx.font = '700 52px "Roboto Condensed","Arial Narrow",sans-serif'; lx.fillText(id, 160, 56);
+  lx.fillStyle = '#8ab4f8'; lx.font = '500 28px "Roboto Mono",monospace'; lx.fillText('lote ' + NF0.format(tons) + ' t', 160, 96);
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(lc), transparent:true, depthTest:false}));
+  sp.scale.set(10, 3.4, 1); sp.position.set(0, 7, 0); sp.renderOrder = 10; g.add(sp);
+  return {g:g, wheels:wheels, z:Z_FAR, phase:'arrive', t:0};
+}
+function moveTruck(tr, z){
+  var d = tr.z - z; tr.z = z; tr.g.position.z = z;
+  tr.wheels.forEach(function(w){ w.rotation.x -= d / 0.55; });
+}
+
+/* Manguera y flujo de aceite */
+var hoseMat = new THREE.MeshStandardMaterial({color:0x1a1f22, roughness:0.7});
+var HP0 = V(BAY_X + 1.95, 1.1, 0), HP4 = V(COUPLE.x - 1.1, 1.5, 0);
+var hoseCurve = new THREE.CatmullRomCurve3([HP0, V(HP0.x + 1.3, 0.5, 0.7), V(-95.5, 0.3, -0.5), V(HP4.x - 1.4, 0.6, 0.2), HP4]);
+var hoseMesh = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve, 40, 0.24, 8, false), hoseMat);
+hoseMesh.castShadow = true; hoseMesh.geometry.setDrawRange(0, 0); scene.add(hoseMesh);
+function setHose(k){
+  k = Math.max(0, Math.min(1, k)); plc.hose = k;
+  hoseMesh.geometry.setDrawRange(0, Math.floor(k * 40) * 48);
+}
+var flow = {N:100, path:null, cum:null, len:1, arr:new Float32Array(300)};
+var flowGeo = new THREE.BufferGeometry();
+flowGeo.setAttribute('position', new THREE.BufferAttribute(flow.arr, 3));
+var flowPts = new THREE.Points(flowGeo, new THREE.PointsMaterial({color:0xf5b13a, size:2.0, sizeAttenuation:true, transparent:true, opacity:0.95, depthTest:false, depthWrite:false}));
+flowPts.renderOrder = 6; flowPts.frustumCulled = false; flowPts.visible = false; scene.add(flowPts);
+function buildFlowPath(i){
+  var t = tanks[i], pts = hoseCurve.getPoints(14);
+  pts.push(V(COUPLE.x, 1.5, 0)); pts.push(V(t.cx, 1.5, 0)); pts.push(V(t.cx, 1.5, t.zw));
+  var cum = [0];
+  for (var k = 1; k < pts.length; k++) cum.push(cum[k-1] + pts[k].distanceTo(pts[k-1]));
+  flow.path = pts; flow.cum = cum; flow.len = cum[cum.length - 1];
+}
+function updateFlow(){
+  if (!flow.path) return;
+  var c = flow.cum, L = flow.len;
+  for (var k = 0; k < flow.N; k++){
+    var dirv = (plc.order && plc.order.dir === 'out') ? -1 : 1, sp = (((k / flow.N * L + dirv * flowT * 14) % L) + L) % L, j = 1;
+    while (j < c.length - 1 && c[j] < sp) j++;
+    var a = flow.path[j-1], b = flow.path[j], u = (sp - c[j-1]) / Math.max(1e-6, c[j] - c[j-1]);
+    flow.arr[k*3] = a.x + (b.x - a.x) * u; flow.arr[k*3+1] = a.y + (b.y - a.y) * u; flow.arr[k*3+2] = a.z + (b.z - a.z) * u;
+  }
+  flowGeo.attributes.position.needsUpdate = true;
+}
+
+/* Lógica del PLC */
+function busy(){ return STEPS.some(function(x){ return x.k === plc.state; }); }
+function stepIdx(){
+  if (plc.state === 'FALLA') return plc.failIdx;
+  for (var j = 0; j < STEPS.length; j++) if (STEPS[j].k === plc.state) return j;
+  return -1;
+}
+function prog(d){ return Math.min(1, plc.t / d); }
+function setMsg(t, bad){ plc.msg = t; plc.msgBad = !!bad; }
+function closeValves(){ tanks.forEach(function(t){ t.vm.color.setHex(RED); }); plc.valve = 0; }
+function go(s){
+  plc.state = s; plc.t = 0;
+  var o = plc.order;
+  if (s === 'LLEGADA'){
+    truck = buildTruck(o.truck, o.tons); truck.g.position.set(BAY_X, 0, Z_FAR); scene.add(truck.g);
+  } else if (s === 'ABRIR'){
+    aimCtrl(o.tank); ctrlLine.visible = true;
+  } else if (s === 'BOMBA'){
+    buildFlowPath(o.tank); flowPts.visible = true;
+  } else if (s === 'DESCONEXION'){
+    flowPts.visible = false; ctrlLine.visible = false;
+  }
+}
+function lotCode(kind, n){
+  var d = new Date(), y = String(d.getFullYear()).slice(2), m = ('0' + (d.getMonth() + 1)).slice(-2), dd = ('0' + d.getDate()).slice(-2);
+  return (kind === 'out' ? 'D' : 'L') + y + m + dd + '-' + ('00' + n).slice(-3);
+}
+function addRecord(o, status, detail, tons){
+  var parts = [];
+  if (o.dir === 'out' && o.client){ parts.push('Cliente: ' + o.client, 'Destino: ' + o.addr); if (o.src) parts.push('Origen: ' + o.src); }
+  if (o.special) parts.push('Receta especial: ' + o.recipe);
+  if (detail) parts.push(detail);
+  records.unshift({ts:o.ts, dir:o.dir, lot:o.lot, truck:o.truck, oil:o.oil, tank:o.tank, req:o.tons, tons:tons || 0, temp:o.temp, q:o.q || null, status:status, detail:parts.join(' · ')});
+  gsQueue('mov', records[0]);
+  if (records.length > 500) records.length = 500;
+}
+function raiseAlarm(who, cause, sev, active){
+  var a = {id:++alarmId, ts:new Date(), who:who, cause:cause, sev:sev || 'warn', ack:false, active:!!active, cleared:null};
+  alarms.unshift(a); if (alarms.length > 150) alarms.length = 150; gsQueue('al', a); return a;
+}
+function trackAlarms(){
+  for (var j = 0; j < N; j++){
+    var cur = alarmOf(j), k;
+    cur.forEach(function(c){
+      k = j + '|' + c;
+      if (!alarmActive[k]) alarmActive[k] = raiseAlarm(names[j], c, c.indexOf('crítica') >= 0 || c === 'Nivel alto' ? 'crit' : 'warn', true);
+    });
+    Object.keys(alarmActive).forEach(function(key){
+      if (key.indexOf(j + '|') === 0 && cur.indexOf(key.slice(2)) < 0){ alarmActive[key].active = false; alarmActive[key].cleared = new Date(); delete alarmActive[key]; }
+    });
+  }
+}
+function compIn(i, o, d){
+  var e = null, k;
+  for (k = 0; k < comp[i].length; k++) if (comp[i][k].lot === o.lot) e = comp[i][k];
+  if (!e){ e = {lot:o.lot, oil:o.oil, tons:0, ts:o.ts}; comp[i].push(e); }
+  e.tons += d;
+}
+function compOut(i, d){
+  var rem = d;
+  while (rem > 1e-9 && comp[i].length){
+    var e = comp[i][0], u = Math.min(e.tons, rem); e.tons -= u; rem -= u;
+    if (e.tons < 1e-6) comp[i].shift();
+  }
+}
+function validar(o){
+  var i = o.tank, ton = levels[i] / 100 * CAP, util = CAP * LV_MAX / 100 - ton;
+  if (o.dir === 'out'){
+    if (ton < 1) return 'Rechazado: ' + names[i] + ' no tiene producto para despachar';
+    if (o.tons > ton) return 'Rechazado: el stock de ' + names[i] + ' es ' + NF0.format(ton) + ' t';
+    return '';
+  }
+  if (o.special && !o.recipe) return 'Rechazado: indica el cliente de la receta especial';
+  if (levels[i] > 0.0005 && types[i] !== null && types[i] !== o.oil && !o.special) return 'Rechazado: ' + names[i] + ' solo almacena ' + OILS[types[i]].s.toLowerCase() + '; no admite ' + OILS[o.oil].s.toLowerCase() + ' salvo receta especial de cliente';
+  if (levels[i] >= LV_HI) return 'Rechazado: ' + names[i] + ' tiene nivel alto (' + pctText(levels[i]) + ' %)';
+  if (o.tons > util) return 'Rechazado: capacidad útil libre en ' + names[i] + ' es ' + NF0.format(Math.max(0, util)) + ' t (máx. ' + LV_MAX + ' %)';
+  if (o.q.acid > Q.acid) return 'Rechazado: índice de acidez ' + NF1.format(o.q.acid) + ' mg KOH/g sobre el límite (' + NF1.format(Q.acid) + ')';
+  if (o.q.per > Q.per) return 'Rechazado: índice de peróxidos ' + NF1.format(o.q.per) + ' meq/kg sobre el límite (' + NF1.format(Q.per) + ')';
+  if (o.q.hum > Q.hum) return 'Rechazado: humedad ' + NF2.format(o.q.hum) + ' % sobre el límite (' + NF2.format(Q.hum) + ')';
+  if (o.temp < ARR_LO || o.temp > ARR_HI) return 'Rechazado: temperatura de llegada fuera de rango (' + ARR_LO + ' a ' + ARR_HI + ' °C)' + (o.temp > T_CRIT ? '. Enfriar antes de recibir' : '');
+  if (alarmOf(i).some(function(a){ return a.indexOf('Temp') === 0; })) return 'Rechazado: ' + names[i] + ' tiene alarma de temperatura';
+  return '';
+}
+function fail(err){
+  var o = plc.order;
+  plc.state = 'FALLA'; plc.failIdx = 1; plc.fault = err; sim.started = false;
+  if (o){ addRecord(o, 'Rechazada', err.replace(/^Rechazado: /, ''), 0); raiseAlarm('PLC', err.replace(/^Rechazado: /, 'Rechazo: ') , 'warn', false); }
+  setMsg(err, true); renderPlc(); drawPlc();
+}
+function descargar(dt, o, i){
+  var tonsNow = levels[i] / 100 * CAP, d, trip = false, after;
+  if (o.dir === 'out'){
+    d = Math.min(o.tons * dt / o.dur, o.tons - plc.delivered);
+    if (d >= tonsNow){ d = tonsNow; trip = true; }
+    after = tonsNow - d; levels[i] = after / CAP * 100; plc.delivered += d; compOut(i, d); applyLevel(i); drawLabel(i);
+    if (trip){ plc.note = 'Silo vacío: despacho parcial'; plc.tripped = true; go('CIERRE'); }
+    else if (plc.delivered >= o.tons - 1e-6) go('CIERRE');
+    return;
+  }
+  var room = Math.max(0, CAP * LV_MAX / 100 - tonsNow);
+  d = Math.min(o.tons * dt / o.dur, o.tons - plc.delivered);
+  if (d >= room){ d = room; trip = true; }
+  after = tonsNow + d;
+  temps[i] = tonsNow < 1 ? o.temp : (temps[i] * tonsNow + o.temp * d) / after;
+  levels[i] = after / CAP * 100; plc.delivered += d; applyLevel(i); if (types[i] === null || !o.special) types[i] = o.oil; if (o.special) recipe[i] = o.recipe; compIn(i, o, d); drawLabel(i);
+  if (trip){ plc.note = 'Corte por nivel alto-alto (' + LV_MAX + ' %)'; plc.tripped = true; go('CIERRE'); }
+  else if (plc.delivered >= o.tons - 1e-6) go('CIERRE');
+}
+function finish(){
+  var o = plc.order, out = o.dir === 'out';
+  var line = o.truck + ' · ' + OILS[o.oil].s + ' · ' + names[o.tank] + ' · ' + NF1.format(plc.delivered) + ' t' + (plc.tripped ? (out ? ' (parcial: silo vacío)' : ' (parcial: nivel alto-alto)') : '');
+  addRecord(o, plc.tripped ? 'Parcial' : 'Conforme', plc.note, plc.delivered);
+  setMsg((out ? 'Despacho registrado: ' : 'Recepción registrada: ') + line, plc.tripped);
+  if (truck){ truck.phase = 'depart'; truck.t = 0; }
+  ctrlLine.visible = false; flowPts.visible = false;
+  plc.state = 'FIN'; plc.t = 0; sim.started = false;
+  renderPlc(); drawPlc();
+}
+function canLaunch(){
+  if (plc.estop){ setMsg('Parada de emergencia activa: presiona Reiniciar PLC', true); renderPlc(); return false; }
+  if (busy()){ setMsg('El PLC está ocupado con otra maniobra', true); renderPlc(); return false; }
+  if (truck){ setMsg('Espera a que el camión anterior termine de salir', true); renderPlc(); return false; }
+  if (plc.state === 'FALLA'){ plc.state = 'IDLE'; plc.failIdx = -1; plc.fault = ''; }
+  return true;
+}
+function launch(o){
+  plc.order = o; plc.delivered = 0; plc.fault = ''; plc.note = ''; plc.tripped = false; plc.failIdx = -1; plc.flow = 0; plc.pump = 0;
+  setMsg('', false);
+  select(o.tank); simTarget = o.tank; sim.started = true;
+  setCut(true); goView('descarga');
+  go('RECIBIDO'); renderPlc(); drawPlc();
+}
+function lotTaken(l){ return records.some(function(r){ return r.lot === l && r.status !== 'Rechazada'; }); }
+function plcSend(){
+  if (!canLaunch()) return;
+  var tank = +document.getElementById('fTank').value;
+  var tons = parseFloat(document.getElementById('fTons').value);
+  var id = document.getElementById('fTruck').value.trim() || 'CT-0000';
+  var temp = parseFloat(document.getElementById('fTemp').value);
+  var q = {acid:parseFloat(document.getElementById('fAcid').value), per:parseFloat(document.getElementById('fPer').value), hum:parseFloat(document.getElementById('fHum').value)};
+  var mode = document.getElementById('fSpeed').value;
+  if (!isFinite(tons) || tons <= 0){ setMsg('Ingresa una cantidad válida en toneladas', true); renderPlc(); return; }
+  if (!isFinite(temp)){ setMsg('Ingresa la temperatura de llegada', true); renderPlc(); return; }
+  if (!isFinite(q.acid) || !isFinite(q.per) || !isFinite(q.hum)){ setMsg('Completa el análisis de laboratorio (pestaña Calidad del lote)', true); renderPlc(); return; }
+  var lot = document.getElementById('fLot').value.trim().toUpperCase(), special = document.getElementById('fSpecial').checked, rc = document.getElementById('fRecipe').value.trim();
+  if (lot && lotTaken(lot)){ setMsg('El lote ' + lot + ' ya está registrado', true); renderPlc(); return; }
+  if (!lot) lot = lotCode('in', ++lotSeq);
+  launch({dir:'in', ts:new Date(), lot:lot, special:special, recipe:special ? rc : '', oil:+document.getElementById('fOil').value, tank:tank, tons:tons, truck:id, temp:temp, q:q,
+    dur:(mode === 'real' ? tons / RATE_TH * 3600 : AUTO_S), mode:mode});
+}
+function plcSendOut(){
+  if (!canLaunch()) return;
+  var tank = +document.getElementById('fDTank').value;
+  var tons = parseFloat(document.getElementById('fDTons').value);
+  var id = document.getElementById('fDTruck').value.trim() || 'CT-0000';
+  var mode = document.getElementById('fSpeed').value;
+  if (!isFinite(tons) || tons <= 0){ setMsg('Ingresa una cantidad válida en toneladas', true); renderPlc(); return; }
+  var cl = document.getElementById('fDClient').value.trim(), ad = document.getElementById('fDAddr').value.trim(), lot = document.getElementById('fDLot').value.trim().toUpperCase();
+  if (!cl){ setMsg('Indica el cliente del despacho', true); renderPlc(); return; }
+  if (!ad){ setMsg('Indica la dirección de despacho', true); renderPlc(); return; }
+  if (lot && lotTaken(lot)){ setMsg('El lote ' + lot + ' ya está registrado', true); renderPlc(); return; }
+  if (!lot) lot = lotCode('out', ++lotSeq);
+  var src = [], rem = tons; comp[tank].forEach(function(e){ if (rem > 1e-9){ src.push(e.lot); rem -= e.tons; } });
+  launch({dir:'out', ts:new Date(), lot:lot, client:cl, addr:ad, src:src.join(', '), oil:(types[tank] !== null ? types[tank] : 0), tank:tank, tons:tons, truck:id, temp:temps[tank], q:null,
+    dur:(mode === 'real' ? tons / RATE_TH * 3600 : AUTO_S), mode:mode});
+}
+function plcEstop(){
+  if (plc.estop) return;
+  var idx = stepIdx(), was = busy(), o = plc.order;
+  plc.estop = true; plc.fault = 'Parada de emergencia';
+  plc.failIdx = was ? idx : -1; plc.state = 'FALLA';
+  plc.pump = 0; plc.flow = 0; closeValves();
+  flowPts.visible = false; ctrlLine.visible = false; sim.started = false;
+  if (was && o) addRecord(o, 'Interrumpida', 'Parada de emergencia', plc.delivered);
+  raiseAlarm('PLC', 'Parada de emergencia', 'crit', false);
+  setMsg('Parada de emergencia: válvula cerrada y bomba detenida. Presiona Reiniciar PLC.', true);
+  renderPlc(); drawPlc();
+}
+function plcRestart(){
+  plc.estop = false; plc.fault = ''; plc.note = ''; plc.failIdx = -1; plc.state = 'IDLE'; plc.t = 0;
+  plc.pump = 0; plc.flow = 0; closeValves(); setHose(0);
+  if (truck){ scene.remove(truck.g); truck = null; }
+  flowPts.visible = false; ctrlLine.visible = false; sim.started = false;
+  setMsg('PLC reiniciado y listo para una nueva maniobra', false);
+  renderPlc(); drawPlc();
+}
+function simReset(){
+  try { localStorage.removeItem(SNAP); snapLast = ''; } catch (e){}
+  plcRestart();
+  for (var i = 0; i < N; i++){ levels[i] = 0; types[i] = null; recipe[i] = null; comp[i] = []; temps[i] = T_AMB; flows[i] = 0; applyLevel(i, true); }
+  records = []; alarms = []; alarmActive = {}; lotSeq = 0; simClock = 0; histAcc = 0; hist = {t:[], v:[]}; plc.order = null; plc.delivered = 0;
+  setMsg('Silos vacíos y registros en cero', false);
+  refresh(); renderPlc(); drawPlc();
+}
+
+function plcTick(dt, real){
+  var o = plc.order, st = plc.state, i = o ? o.tank : simTarget, k;
+  if (truck && truck.phase === 'depart'){
+    truck.t += dt; k = Math.min(1, truck.t / 5.5);
+    moveTruck(truck, Z_BAY + (-Z_FAR - Z_BAY) * k * k);
+    if (k >= 1){ scene.remove(truck.g); truck = null; }
+  }
+  if (busy()){
+    plc.t += dt;
+    switch (st){
+      case 'RECIBIDO': if (plc.t >= DUR.RECIBIDO) go('VALIDANDO'); break;
+      case 'VALIDANDO':
+        if (plc.t >= DUR.VALIDANDO){ var err = validar(o); if (err) fail(err); else go('LLEGADA'); }
+        break;
+      case 'LLEGADA':
+        k = prog(DUR.LLEGADA); moveTruck(truck, Z_BAY + (Z_FAR - Z_BAY) * Math.pow(1 - k, 3));
+        if (k >= 1){ truck.phase = 'park'; go('CONECTAR'); }
+        break;
+      case 'CONECTAR': k = prog(DUR.CONECTAR); setHose(k); if (k >= 1) go('ABRIR'); break;
+      case 'ABRIR':
+        k = prog(DUR.ABRIR); plc.valve = k; tanks[i].vm.color.copy(cRed).lerp(cGreen, k);
+        if (k >= 1) go('BOMBA');
+        break;
+      case 'BOMBA': k = prog(DUR.BOMBA); plc.pump = k; plc.flow = RATE_TH * k; if (k >= 1) go('DESCARGA'); break;
+      case 'DESCARGA': descargar(dt, o, i); break;
+      case 'CIERRE':
+        k = prog(DUR.CIERRE); plc.pump = 1 - k; plc.flow = RATE_TH * (1 - k); plc.valve = 1 - k;
+        tanks[i].vm.color.copy(cGreen).lerp(cRed, k);
+        if (k >= 1){ plc.pump = 0; plc.flow = 0; go('DESCONEXION'); }
+        break;
+      case 'DESCONEXION': k = prog(DUR.DESCONEXION); setHose(1 - k); if (k >= 1) finish(); break;
+    }
+  }
+  st = plc.state;
+  for (var j = 0; j < N; j++){
+    if (!(st === 'DESCARGA' && o && j === o.tank && o.dir !== 'out')){
+      var full = levels[j] > 1, auto = coil[j] === 'auto' && full;
+      temps[j] += ((auto ? T_SET : T_AMB) - temps[j]) * (1 - Math.exp(-dt / (auto ? 6 : (full ? 60 : 25))));
+    }
+    flows[j] = (o && j === o.tank && (st === 'BOMBA' || st === 'DESCARGA' || st === 'CIERRE') && plc.flow > 0) ? (o.dir === 'out' ? -plc.flow : plc.flow) : 0;
+  }
+  if (plc.flow > 0.5) flowT += dt * (plc.flow / RATE_TH);
+  if (flowPts.visible) updateFlow();
+  pumpFan.rotation.y += dt * 14 * plc.pump;
+  beacon();
+  simClock += dt; histAcc += dt; trackAlarms();
+  while (histAcc >= 1){ histAcc -= 1; hist.t.push(simClock); hist.v.push(levels.slice()); if (hist.t.length > 2400){ hist.t = hist.t.filter(function(_, q){ return q % 2 === 0; }); hist.v = hist.v.filter(function(_, q){ return q % 2 === 0; }); } }
+  uiT += (real === undefined ? dt : real);
+  if (uiT > 0.25){ uiT = 0; for (var q = 0; q < N; q++) drawLabel(q); refresh(); renderPlc(); drawPlc(); }
+}
+
+/* Señales de E/S, pantalla del tablero y panel */
+function signals(){
+  var o = plc.order, i = o ? o.tank : simTarget, st = plc.state;
+  var inPos = !!truck && truck.phase === 'park', hoseOn = plc.hose >= 0.99;
+  var valveOpen = plc.valve > 0.5, pumpOn = plc.pump > 0.05, fall = st === 'FALLA';
+  var green = !fall && (st === 'DESCARGA' || st === 'BOMBA' || st === 'IDLE' || st === 'FIN');
+  return {tank:i, di:[inPos, hoseOn, levels[i] >= LV_HI, plc.estop], dout:[valveOpen, pumpOn, green, !fall && !green, fall],
+    ai:[levels[i], temps[i], plc.flow], valveOpen:valveOpen, pumpOn:pumpOn};
+}
+function fitText(x, text, maxW, size){
+  x.font = '500 ' + size + 'px "Roboto Mono",monospace';
+  while (x.measureText(text).width > maxW && size > 14){ size -= 1; x.font = '500 ' + size + 'px "Roboto Mono",monospace'; }
+}
+function dot(x, cx, cy, on, col){
+  x.beginPath(); x.arc(cx, cy, 10, 0, Math.PI * 2); x.fillStyle = on ? col : '#2a383f'; x.fill();
+  if (on){ x.lineWidth = 3; x.strokeStyle = '#ffffff55'; x.stroke(); }
+}
+function drawPlc(){
+  var S = signals(), o = plc.order, st = plc.state, x = pctx;
+  var sig = [st, plc.fault, plc.note, S.di.join(), S.dout.join(), Math.round(plc.delivered * 10), Math.round(plc.flow), Math.round(S.ai[0] * 10), Math.round(S.ai[1] * 10), S.tank].join('|');
+  if (sig === plcSig) return; plcSig = sig;
+  x.clearRect(0, 0, 800, 960);
+  x.fillStyle = '#2a343a'; rr(x, 0, 0, 800, 960, 30); x.fill();
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  x.fillStyle = '#e8edef'; x.font = '700 56px "Roboto Condensed","Arial Narrow",sans-serif';
+  x.fillText('PLC-01 · RECEPCIÓN', 36, 72);
+  x.fillStyle = '#071b25'; rr(x, 36, 100, 728, 400, 16); x.fill();
+  x.lineWidth = 4; x.strokeStyle = '#5f7a86'; rr(x, 36, 100, 728, 400, 16); x.stroke();
+  var col = st === 'FALLA' ? '#ff7b72' : (st === 'DESCARGA' || st === 'BOMBA' ? '#4fe08a' : '#f4b24c');
+  x.font = '700 46px "Roboto Mono",monospace'; x.fillStyle = col; x.fillText(stLabel(st).toUpperCase(), 62, 165);
+  x.font = '500 30px "Roboto Mono",monospace'; x.fillStyle = '#cfe3ec';
+  var n2 = '0' + (S.tank + 1);
+  x.fillText('Estanque  S-' + n2 + '  XV-' + n2 + ' ' + (S.valveOpen ? 'ABIERTA' : 'CERRADA'), 62, 222);
+  x.fillText('Camión    ' + (o ? o.truck : '-'), 62, 268);
+  x.fillText('Recibido  ' + (o ? NF1.format(plc.delivered) + ' / ' + NF0.format(o.tons) + ' t' : '-'), 62, 314);
+  var pr = o && o.tons > 0 ? Math.min(1, plc.delivered / o.tons) : 0;
+  x.fillStyle = '#16384a'; rr(x, 62, 334, 676, 22, 8); x.fill();
+  if (pr > 0.005){ x.fillStyle = '#f0a63a'; rr(x, 62, 334, Math.max(16, 676 * pr), 22, 8); x.fill(); }
+  x.font = '500 30px "Roboto Mono",monospace'; x.fillStyle = '#cfe3ec';
+  x.fillText('Caudal    ' + NF0.format(plc.flow) + ' t/h', 62, 408);
+  var al = plc.fault || plc.note || (alarmOf(S.tank).length ? alarmOf(S.tank).join(', ') : '');
+  var txt = al || 'Sin alarmas';
+  fitText(x, txt, 676, 28); x.fillStyle = al ? '#ff7b72' : '#6f8d99'; x.fillText(txt, 62, 466);
+  var mods = ['CPU', 'DI', 'DO', 'AI'], mw = 170, gap = 16, m;
+  for (m = 0; m < 4; m++){
+    var mx = 36 + m * (mw + gap);
+    x.fillStyle = '#161e22'; rr(x, mx, 530, mw, 390, 12); x.fill();
+    x.lineWidth = 3; x.strokeStyle = '#44585f'; rr(x, mx, 530, mw, 390, 12); x.stroke();
+    x.fillStyle = '#e8edef'; x.font = '700 34px "Roboto Mono",monospace'; x.textAlign = 'center'; x.fillText(mods[m], mx + mw / 2, 574);
+  }
+  x.textAlign = 'left'; x.font = '500 24px "Roboto Mono",monospace';
+  var cpu = [['RUN', !plc.estop && st !== 'FALLA', '#4fe08a'], ['STOP', plc.estop, '#f0a63a'], ['ERR', st === 'FALLA', '#ff6b62'], ['COM', true, '#4fe08a']], r;
+  for (r = 0; r < 4; r++){
+    dot(x, 36 + 26, 640 + r * 62, cpu[r][1], cpu[r][2]); x.fillStyle = '#cfe3ec'; x.fillText(cpu[r][0], 36 + 50, 649 + r * 62);
+  }
+  var dcol = ['#4fe08a', '#4fe08a', '#ff6b62', '#ff6b62'];
+  for (r = 0; r < 8; r++){
+    var yy = 622 + r * 36;
+    dot(x, 36 + 186 + 26, yy, !!S.di[r], dcol[r] || '#4fe08a'); x.fillStyle = '#cfe3ec'; x.fillText('I0.' + r, 36 + 186 + 50, yy + 8);
+    var qc = ['#4fe08a', '#4fe08a', '#4fe08a', '#f0a63a', '#ff6b62'];
+    dot(x, 36 + 372 + 26, yy, !!S.dout[r], qc[r] || '#4fe08a'); x.fillStyle = '#cfe3ec'; x.fillText('Q0.' + r, 36 + 372 + 50, yy + 8);
+  }
+  var ai = [['LT', S.ai[0] / 100, pctText(S.ai[0]) + ' %'], ['TT', S.ai[1] / 60, NF1.format(S.ai[1]) + ' °C'], ['FT', S.ai[2] / 150, NF0.format(S.ai[2]) + ' t/h']];
+  for (r = 0; r < 3; r++){
+    var by = 632 + r * 94, bx = 36 + 558 + 14;
+    x.fillStyle = '#cfe3ec'; x.font = '500 24px "Roboto Mono",monospace'; x.fillText(ai[r][0], bx, by);
+    x.fillStyle = '#26363d'; rr(x, bx, by + 12, 138, 18, 6); x.fill();
+    x.fillStyle = '#f0a63a'; rr(x, bx, by + 12, Math.max(8, 138 * Math.max(0, Math.min(1, ai[r][1]))), 18, 6); x.fill();
+    x.fillStyle = '#cfe3ec'; x.font = '500 22px "Roboto Mono",monospace'; x.fillText(ai[r][2], bx, by + 56);
+  }
+  ptex.needsUpdate = true;
+}
+function renderPlc(){
+  var st = plc.state, idx = stepIdx(), o = plc.order, lis = document.getElementById('plcSteps').children, j;
+  for (j = 0; j < lis.length; j++){
+    var c = '';
+    if (st === 'FIN') c = 'done';
+    else if (st === 'FALLA'){ if (plc.failIdx >= 0) c = j < plc.failIdx ? 'done' : (j === plc.failIdx ? 'fault' : ''); }
+    else if (idx >= 0) c = j < idx ? 'done' : (j === idx ? 'active' : '');
+    if (lis[j].className !== c) lis[j].className = c;
+  }
+  var S = signals(), n = '0' + (S.tank + 1);
+  kv(document.getElementById('kvIO'), [
+    ['I0.0 Camión en posición', S.di[0] ? 'SÍ' : 'no'],
+    ['I0.1 Manguera conectada', S.di[1] ? 'SÍ' : 'no'],
+    ['I0.2 Nivel alto LSH-' + n, S.di[2] ? 'ACTIVO' : 'normal'],
+    ['I0.3 Parada de emergencia', S.di[3] ? 'ACTIVA' : 'normal'],
+    ['Q0.0 Válvula XV-' + n, S.valveOpen ? 'ABIERTA' : 'cerrada'],
+    ['Q0.1 Bomba P-01', S.pumpOn ? 'EN MARCHA' : 'detenida'],
+    ['Q0.2 a Q0.4 Baliza', S.dout[4] ? 'ROJA' : (S.dout[3] ? 'ÁMBAR' : 'VERDE')],
+    ['AI0 Nivel LT-' + n, pctText(S.ai[0]) + ' %'],
+    ['AI1 Temperatura TT-' + n, NF1.format(S.ai[1]) + ' °C'],
+    ['AI2 Caudal FT-01', NF0.format(S.ai[2]) + ' t/h'],
+    ['Totalizador', o ? NF1.format(plc.delivered) + ' de ' + NF0.format(o.tons) + ' t' : '-']
+  ]);
+  var m = document.getElementById('plcMsg'); m.textContent = plc.msg; m.classList.toggle('bad', plc.msgBad);
+  var m2 = document.getElementById('plcMsg2'); m2.textContent = plc.msg; m2.classList.toggle('bad', plc.msgBad);
+  var b = busy();
+  ['fTank', 'fOil', 'fLot', 'fSpecial', 'fRecipe', 'fDLot', 'fDClient', 'fDAddr', 'fTons', 'fTruck', 'fTemp', 'fAcid', 'fPer', 'fHum', 'plcSend', 'fDTank', 'fDTons', 'fDTruck', 'dspSend'].forEach(function(id){ document.getElementById(id).disabled = b; });
+  var chip = document.getElementById('simChip');
+  chip.hidden = !(b || st === 'FALLA');
+  chip.textContent = names[S.tank] + ' · ' + pctText(levels[S.tank]) + ' % · ' + stLabel(st);
+  var sc = document.getElementById('shChip');
+  sc.textContent = 'PLC · ' + stLabel(st) + (b ? ' · ' + names[S.tank] : '');
+  sc.className = 'chip2' + (st === 'FALLA' ? ' bad' : (b ? ' busy' : ''));
+  document.getElementById('plcOrder').textContent = o ? (o.dir === 'out' ? 'Despacho ' : 'Recepción ') + o.lot : '';
+  if (window.renderActive) window.renderActive();
+}
+function fmtDur(h){ return h >= 48 ? NF1.format(h / 24) + ' días' : NF1.format(h) + ' h'; }
+function updInfo(){
+  var t = parseFloat(document.getElementById('fTons').value), el = document.getElementById('plcInfo');
+  if (!isFinite(t) || t <= 0){ el.textContent = ''; return; }
+  var h = t / RATE_TH;
+  el.textContent = 'Equivale a ' + NF0.format(Math.ceil(t / TRUCK_T)) + ' camión(es) de ' + TRUCK_T + ' t. Descarga real a ' + RATE_TH + ' t/h: ' +
+    (h < 1 ? NF0.format(h * 60) + ' min' : fmtDur(h)) + '. En Auto la descarga dura 15 s. El camión del 3D representa el lote completo.';
+}
+
+/* ===== Interfaz: pestañas, historial, alarmas, trazabilidad, térmico, CSV y recorrido ===== */
+function $(id){ return document.getElementById(id); }
+function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function setHTML(el, h){ if (el.__h !== h){ el.__h = h; el.innerHTML = h; } }
+function fmtStamp(d){ return d.toLocaleString('es-CL', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false}).replace(',', ''); }
+function hms(d){ return d.toLocaleTimeString('es-CL', {hour12:false}); }
+function mmss(t){ t = Math.round(t); return ('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + (t % 60)).slice(-2); }
+function activeTab(){ return $('pane').getAttribute('data-tab'); }
+var SC = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)'];
+
+function tagFor(st){ return '<span class="tag ' + (st === 'Conforme' ? 'ok' : (st === 'Rechazada' || st === 'Interrumpida' ? 'bad' : 'warn')) + '">' + st + '</span>'; }
+function renderThermal(){
+  var h = '';
+  names.forEach(function(nm, i){
+    var full = levels[i] > 1, st;
+    if (!full) st = 'Vacío'; else if (coil[i] !== 'auto') st = 'Serpentín apagado';
+    else { var dl = temps[i] - T_SET; st = Math.abs(dl) < 0.4 ? 'En consigna' : (dl > 0 ? 'Enfriando' : 'Calentando'); }
+    var al = alarmOf(i).join(', ');
+    h += '<div class="thr"><b>' + nm + '</b><span>' + st + (al ? ' · <span style="color:var(--bad)">' + al + '</span>' : '') + '</span><span class="tt">' + tempText(i) + '</span>' +
+      '<small>' + (types[i] !== null ? OILS[types[i]].s : 'Sin producto') + '</small>' +
+      '<button class="sw" type="button" data-i="' + i + '" aria-pressed="' + (coil[i] === 'auto') + '">Serpentín ' + (coil[i] === 'auto' ? 'Auto' : 'Apagado') + '</button></div>';
+  });
+  setHTML($('thermal'), h);
+}
+function renderQual(){
+  kv($('kvQ'), [
+    ['Índice de acidez', '≤ ' + NF1.format(Q.acid) + ' mg KOH/g'],
+    ['Índice de peróxidos', '≤ ' + NF1.format(Q.per) + ' meq/kg'],
+    ['Humedad', '≤ ' + NF2.format(Q.hum) + ' %'],
+    ['Temperatura de llegada', ARR_LO + ' a ' + ARR_HI + ' °C'],
+    ['Mezcla de tipos en un silo', 'no permitida']
+  ]);
+  var rows = records.filter(function(r){ return r.dir === 'in' && r.q; }).slice(0, 10), h;
+  if (!rows.length) h = '<div class="empty">Sin lotes analizados todavía</div>';
+  else h = '<table class="tb"><tr><th>Lote</th><th>Acidez</th><th>Perox.</th><th>Hum. %</th><th>Estado</th></tr>' + rows.map(function(r){
+    return '<tr><td>' + r.lot + '</td><td class="n">' + NF1.format(r.q.acid) + '</td><td class="n">' + NF1.format(r.q.per) + '</td><td class="n">' + NF2.format(r.q.hum) + '</td><td>' + tagFor(r.status) + '</td></tr>';
+  }).join('') + '</table>';
+  setHTML($('qTable'), h);
+}
+function renderTraz(){
+  var h = '';
+  names.forEach(function(nm, i){
+    var tons = levels[i] / 100 * CAP, sum = 0;
+    comp[i].forEach(function(e){ sum += e.tons; });
+    if (sum > tons + 0.01){ compOut(i, sum - tons); sum = tons; }
+    h += '<div class="card"><div class="card-h"><b>' + nm + ' · ' + (types[i] !== null ? OILS[types[i]].s : 'Sin producto') + '</b><span class="mono">' + NF0.format(tons) + ' t</span></div>';
+    if (tons < 0.5) h += '<div class="mono">Vacío</div>';
+    else {
+      comp[i].forEach(function(e){ h += '<div class="lot"><span>' + e.lot + '</span><span>' + NF1.format(e.tons) + ' t · ' + fmtStamp(e.ts).slice(0, 16) + '</span></div>'; });
+      if (tons - sum > 1) h += '<div class="lot"><span>Sin lote</span><span>' + NF0.format(tons - sum) + ' t · ajuste manual</span></div>';
+    }
+    h += '</div>';
+  });
+  setHTML($('traz'), h);
+}
+function recText(r){ return [fmtStamp(r.ts), r.dir === 'out' ? 'despacho' : 'recepción', r.lot, r.truck, OILS[r.oil].s, names[r.tank], r.status, r.detail].join(' ').toLowerCase(); }
+function renderReg(){
+  var f = qFilter.toLowerCase(), rows = records.filter(function(r){ return !f || recText(r).indexOf(f) >= 0; }), h;
+  $('regNote').textContent = csvMsg || (records.length + ' movimiento(s)' + (f ? ' · filtro: "' + qFilter + '" → ' + rows.length : ''));
+  if (!rows.length) h = '<div class="empty">' + (records.length ? 'Sin resultados' : 'Sin movimientos todavía') + '</div>';
+  else h = '<table class="tb"><tr><th>Fecha y hora</th><th>Tipo</th><th>Lote</th><th>Camión</th><th>Aceite</th><th>Silo</th><th>t</th><th>Estado</th></tr>' + rows.slice(0, 300).map(function(r){
+    return '<tr><td>' + fmtStamp(r.ts) + '</td><td>' + (r.dir === 'out' ? 'Despacho' : 'Recepción') + '</td><td>' + r.lot + '</td><td>' + esc(r.truck) + '</td><td>' + OILS[r.oil].m + '</td><td>' + names[r.tank] +
+      '</td><td class="n">' + NF1.format(r.tons) + '</td><td>' + tagFor(r.status) + (r.detail ? '<br><small style="color:var(--muted)">' + esc(r.detail) + '</small>' : '') + '</td></tr>';
+  }).join('') + '</table>';
+  setHTML($('recTable'), h);
+}
+function renderAlarms(){
+  var h = alarms.length ? alarms.map(function(a){
+    return '<div class="al' + (a.ack ? '' : ' unack') + (a.active ? ' act' : '') + '"><span class="dotc"></span><b>' + esc(a.who) + ' · ' + esc(a.cause) + '</b>' +
+      '<small>' + hms(a.ts) + ' · ' + (a.active ? 'activa' : (a.cleared ? 'normalizada ' + hms(a.cleared) : 'evento')) + (a.ack ? ' · reconocida' : '') + '</small>' +
+      (a.ack ? '' : '<button type="button" data-id="' + a.id + '">Reconocer</button>') + '</div>';
+  }).join('') : '<div class="empty">Sin alarmas</div>';
+  setHTML($('alarmList'), h);
+}
+function updBadge(){
+  var n = alarms.filter(function(a){ return !a.ack; }).length, b = $('badgeAlarm');
+  b.textContent = n > 9 ? '9+' : (n ? String(n) : ''); b.hidden = !n;
+}
+function lineChart(){
+  var W = 420, Hh = 230, L = 36, Rr = 10, Tt = 10, Bb = 26, n = hist.t.length;
+  if (n < 2) return '<div class="empty">Aún no hay datos. Los niveles se registran cada segundo de simulación.</div>';
+  var x0 = hist.t[0], x1 = hist.t[n - 1], step = Math.max(1, Math.floor(n / 300)), g = '', k, j;
+  function X(t){ return L + (t - x0) / Math.max(1, x1 - x0) * (W - L - Rr); }
+  var vmax = 0;
+  for (k = 0; k < n; k++) for (j = 0; j < N; j++) vmax = Math.max(vmax, hist.v[k][j]);
+  var ym = [5, 10, 25, 50, 100].filter(function(c){ return c >= vmax * 1.1; })[0] || 100;
+  function Y(v){ return Tt + (1 - v / ym) * (Hh - Tt - Bb); }
+  for (k = 0; k <= 4; k++){ var yy = Y(ym * k / 4); g += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end">' + NF1.format(ym * k / 4).replace(',0', '') + '</text>'; }
+  for (k = 0; k <= 4; k++){ var tx = x0 + (x1 - x0) * k / 4; g += '<text x="' + X(tx) + '" y="' + (Hh - 8) + '" text-anchor="' + (k === 0 ? 'start' : (k === 4 ? 'end' : 'middle')) + '">' + mmss(tx) + '</text>'; }
+  for (j = 0; j < N; j++){
+    var pts = [];
+    for (k = 0; k < n; k += step) pts.push(X(hist.t[k]).toFixed(1) + ',' + Y(hist.v[k][j]).toFixed(1));
+    pts.push(X(hist.t[n - 1]).toFixed(1) + ',' + Y(hist.v[n - 1][j]).toFixed(1));
+    g += '<polyline fill="none" stroke-width="2" stroke-linejoin="round" style="stroke:' + SC[j] + '" points="' + pts.join(' ') + '"/>';
+  }
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="Nivel de cada silo en el tiempo">' + g + '</svg>';
+}
+function movChart(){
+  var W = 420, Hh = 230, L = 40, Tt = 18, Bb = 30, sums = OILS.map(function(){ return {i:0, o:0}; }), mx = 0;
+  records.forEach(function(r){ if (r.tons > 0){ if (r.dir === 'out') sums[r.oil].o += r.tons; else sums[r.oil].i += r.tons; } });
+  sums.forEach(function(q){ mx = Math.max(mx, q.i, q.o); });
+  if (mx <= 0) return '<div class="empty">Sin movimientos todavía</div>';
+  var mag = Math.pow(10, Math.floor(Math.log10(mx))), top = Math.ceil(mx / mag) * mag, g = '', k;
+  function Y(v){ return Tt + (1 - v / top) * (Hh - Tt - Bb); }
+  for (k = 0; k <= 4; k++){ var yy = Y(top * k / 4); g += '<line x1="' + L + '" x2="' + (W - 8) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end">' + NF0.format(top * k / 4) + '</text>'; }
+  var gw = (W - L - 8) / OILS.length, bw = gw * 0.3;
+  sums.forEach(function(q, o){
+    var cx = L + gw * (o + 0.5);
+    [[q.i, 'var(--c1)', -bw - 2], [q.o, 'var(--c3)', 2]].forEach(function(b){
+      var y = Y(b[0]);
+      g += '<rect x="' + (cx + b[2]) + '" y="' + y + '" width="' + bw + '" height="' + (Hh - Bb - y) + '" rx="4" style="fill:' + b[1] + '"/>';
+      if (b[0] > 0) g += '<text x="' + (cx + b[2] + bw / 2) + '" y="' + (y - 4) + '" text-anchor="middle">' + NF0.format(b[0]) + '</text>';
+    });
+    g += '<text x="' + cx + '" y="' + (Hh - 10) + '" text-anchor="middle">' + OILS[o].m + '</text>';
+  });
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="Toneladas recibidas y despachadas por tipo de aceite">' + g + '</svg>';
+}
+function occChart(){
+  var W = 420, Hh = 230, L = 36, Tt = 18, Bb = 30, g = '', k;
+  function Y(v){ return Tt + (1 - v / 100) * (Hh - Tt - Bb); }
+  for (k = 0; k <= 4; k++){ var yy = Y(k * 25); g += '<line x1="' + L + '" x2="' + (W - 8) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end">' + (k * 25) + '</text>'; }
+  g += '<line x1="' + L + '" x2="' + (W - 8) + '" y1="' + Y(LV_HI) + '" y2="' + Y(LV_HI) + '" stroke="var(--bad)" stroke-dasharray="4 4"/>';
+  var gw = (W - L - 8) / N, bw = gw * 0.56;
+  names.forEach(function(nm, j){
+    var cx = L + gw * (j + 0.5), y = Y(levels[j]);
+    g += '<rect x="' + (cx - bw / 2) + '" y="' + y + '" width="' + bw + '" height="' + Math.max(0, Hh - Bb - y) + '" rx="5" style="fill:' + SC[j] + '"/>' +
+      '<text x="' + cx + '" y="' + (y - 4) + '" text-anchor="middle">' + pctText(levels[j]) + ' %</text><text x="' + cx + '" y="' + (Hh - 10) + '" text-anchor="middle">' + nm + '</text>';
+  });
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="Ocupación por silo">' + g + '</svg>';
+}
+function renderHist(){
+  var sub = $('pane').getAttribute('data-s-hist');
+  if (sub === 'a'){ setHTML($('chLv'), lineChart()); setHTML($('lgLv'), names.map(function(nm, j){ return '<span><i style="background:' + SC[j] + '"></i>' + nm + '</span>'; }).join('')); }
+  else if (sub === 'b') setHTML($('chMov'), movChart());
+  else setHTML($('chOcc'), occChart());
+}
+function renderDsp(){
+  var i = +$('fDTank').value, t = levels[i] / 100 * CAP;
+  $('dspInfo').textContent = t < 1 ? names[i] + ' no tiene producto.' : 'Disponible en ' + names[i] + ': ' + NF0.format(t) + ' t de ' + (types[i] !== null ? OILS[types[i]].s.toLowerCase() : 'aceite sin tipo') + '. Descarga real a ' + RATE_TH + ' t/h.';
+}
+function renderActive(){
+  updBadge();
+  switch (activeTab()){
+    case 'desp': renderDsp(); break;
+    case 'term': renderThermal(); break;
+    case 'cal': renderQual(); break;
+    case 'traz': renderTraz(); break;
+    case 'hist': renderHist(); break;
+    case 'alarm': renderAlarms(); break;
+    case 'reg': renderReg(); break;
+    case 'cli': renderCli(); break;
+    case 'rec': $('nextLot').textContent = lotCode('in', lotSeq + 1); break;
+  }
+  if (activeTab() === 'desp') $('nextLotD').textContent = lotCode('out', lotSeq + 1);
+}
+window.renderActive = renderActive;
+document.addEventListener('tabchange', renderActive);
+document.addEventListener('tabchange', function(){ gsRender(); });
+
+
+/* Google Sheets (conector del visor; sin conector la maqueta sigue igual) */
+var GS = {id:'', url:'', mode:'mcp', wait:true, server:'Google Sheets', mcp:null, on:false, auto:true, busy:false, q:[], sent:0, msg:'', err:''};
+/* DEMO: sin Google Sheets; los datos viven solo en este navegador */
+try { localStorage.removeItem('gsId'); localStorage.removeItem('gsUrl'); } catch (e){}
+gsQueue = function(){}; gsFlush = async function(){}; gsConnect = async function(){}; gsResolve = async function(){}; gsLoad = async function(){}; gsSend = async function(){};
+function gsSerial(d){ return Math.round(((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000 + 25569) * 100000) / 100000; }
+function gsRow(kind, o){
+  if (kind === 'mov') return ['Movimientos', [gsSerial(o.ts), o.dir === 'out' ? 'Despacho' : 'Recepción', o.lot, o.truck, OILS[o.oil].s, 'Silo ' + (o.tank + 1), +o.req.toFixed(1), +o.tons.toFixed(1), +o.temp.toFixed(1),
+    o.q ? +o.q.acid : '', o.q ? +o.q.per : '', o.q ? +o.q.hum : '', o.status, o.detail || '']];
+  return ['Alarmas', [gsSerial(o.ts), o.who, o.cause, o.active ? 'Activa' : 'Evento', 'No']];
+}
+function gsQueue(kind, o){
+  if (!GS.on || o.gs) return;
+  for (var i = 0; i < GS.q.length; i++) if (GS.q[i].o === o) return;
+  GS.q.push({kind:kind, o:o});
+}
+var gsTimer = 0;
+function gsAlert(t){ var e = $('gsNote'); if (!e) return; e.hidden = !t; e.textContent = t || ''; clearTimeout(gsTimer); if (t) gsTimer = setTimeout(function(){ e.hidden = true; }, 9000); }
+function gsRender(){
+  if (!$('gsState')) return;
+  var st = GS.on ? 'conectado' : 'sin conectar';
+  setText($('gsState'), st);
+  $('gsConn').disabled = GS.on; $('gsOff').disabled = !GS.on; $('gsSend').disabled = !GS.on || !GS.q.length || GS.busy; $('gsAuto').disabled = !GS.on; $('gsLoad').disabled = !GS.on || GS.busy;
+  $('gsAuto').setAttribute('aria-pressed', GS.auto ? 'true' : 'false');
+  setText($('gsInfo'), GS.err || (GS.on ? (GS.mode === 'web' ? 'Apps Script · ' : 'Conector · ') + GS.sent + ' fila(s) enviadas · ' + GS.q.length + ' pendiente(s)' + (GS.auto ? '' : ' · envío automático apagado') : 'Elige la opción A o B, pega los datos y pulsa Conectar.'));
+  var lk = $('gsLink'); lk.hidden = GS.mode !== 'mcp' || !GS.id; if (!lk.hidden) lk.href = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(GS.id) + '/edit';
+}
+function setText(e, t){ if (e && e.textContent !== t) e.textContent = t; }
+function gsErr(e){
+  var c = e && e.code, m = {
+    needs_reauth:'La conexión con Google caducó. Reconéctala en Ajustes → Conectores de claude.ai.',
+    server_not_connected:'Falta el conector de Google Sheets en tu cuenta de claude.ai.',
+    not_in_manifest:'No diste permiso a esta página para usar Google Sheets.',
+    approval_required:'Falta tu aprobación. Pulsa Conectar y acepta.',
+    blocked_by_policy:'Tu organización bloquea este conector.',
+    selection_required:'Elige qué conector de Google Sheets usar cuando el visor lo pida.',
+    web_error:'El script rechazó los datos: ' + ((e && e.message) || ''),
+    tool_error:'Google Sheets rechazó la operación: ' + ((e && e.message) || '').slice(0, 120)
+  };
+  if (GS.mode === 'web' && !c) return 'No se pudo contactar el script de Google. Revisa tu conexión; los movimientos pendientes se reenvían al pulsar Conectar.';
+  return m[c] || ('No se pudo escribir en la hoja (' + (c || 'error') + '). Los movimientos quedan en cola.');
+}
+async function gsSend(sheet, rows){
+  if (GS.mode === 'web'){
+    var r = await fetch(GS.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({sheet:sheet, rows:rows})});
+    var j = await r.json();
+    if (!j || !j.ok){ var er = new Error((j && j.error) || 'respuesta inválida'); er.code = 'web_error'; throw er; }
+  } else await GS.mcp.callTool(GS.server, 'append_values', {spreadsheetId:GS.id, range:sheet + '!A1', values:rows});
+}
+async function gsFlush(force){
+  if (!GS.on || GS.busy || !GS.q.length || (GS.mode === 'mcp' && !GS.mcp) || (!GS.auto && !force)) return;
+  GS.busy = true; gsRender();
+  var batch = GS.q.slice(), by = {};
+  batch.forEach(function(x){ var r = gsRow(x.kind, x.o); (by[r[0]] = by[r[0]] || []).push(r[1]); });
+  try {
+    for (var sh in by){
+      await gsSend(sh, by[sh]);
+      GS.sent += by[sh].length;
+      batch.forEach(function(x){ if (gsRow(x.kind, x.o)[0] === sh) x.o.gs = true; });
+    }
+    GS.q = GS.q.filter(function(x){ return !x.o.gs; }); GS.err = '';
+  } catch (e){
+    GS.q = GS.q.filter(function(x){ return !x.o.gs; });
+    GS.on = false; GS.err = gsErr(e); gsAlert(GS.err);
+  }
+  GS.busy = false; gsRender();
+}
+function recipeOf(d){ var m = /Receta especial: ([^·]+?)(?: · |$)/.exec(d || ''); return m ? m[1].trim() : ''; }
+function putIn(r){
+  compIn(r.tank, r, r.tons);
+  var rc = recipeOf(r.detail);
+  if (types[r.tank] === null || !rc) types[r.tank] = r.oil;
+  if (rc) recipe[r.tank] = rc;
+}
+/* Restaurar el estado desde la hoja */
+function gsNum(v, dec){
+  if (typeof v === 'number') return isNaN(v) ? 0 : v;
+  var t = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (!t) return 0;
+  var x;
+  if (dec) x = parseFloat(t.replace(',', '.'));
+  else if (t.indexOf(',') >= 0) x = parseFloat(t.replace(/\./g, '').replace(',', '.'));
+  else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(t)) x = parseFloat(t.replace(/\./g, ''));
+  else x = parseFloat(t);
+  return isNaN(x) ? 0 : x;
+}
+function gsTs(v){
+  if (typeof v === 'number'){ var d = new Date(Math.round((v - 25569) * 86400000)); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()); }
+  var t = String(v || ''), m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d))?/.exec(t);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  m = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})[ ,]+(\d{1,2}):(\d\d)(?::(\d\d))?/.exec(t);
+  return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)) : null;
+}
+async function gsRead(){
+  if (GS.mode === 'web'){
+    var r = await fetch(GS.url + (GS.url.indexOf('?') < 0 ? '?' : '&') + 'action=read'), j = await r.json();
+    if (!j || !j.ok || !j.mov) throw Object.assign(new Error('versión antigua del script'), {code:'web_old'});
+    return {mov:j.mov, al:j.al || []};
+  }
+  var a = await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Movimientos!A2:N'}, {cache:false});
+  var b = await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Alarmas!A2:E'}, {cache:false});
+  var va = a.payload && a.payload.values, vb = b.payload && b.payload.values;
+  return {mov:va || [], al:vb || []};
+}
+function gsRestore(data){
+  var rows = [], k, i;
+  data.mov.forEach(function(c){
+    var ts = gsTs(c[0]), tank = parseInt(String(c[5] || '').replace(/\D/g, ''), 10) - 1, oil = -1;
+    for (k = 0; k < OILS.length; k++) if (OILS[k].s === c[4]) oil = k;
+    if (!ts || !(tank >= 0 && tank < N)) return;
+    rows.push({ts:ts, dir:c[1] === 'Despacho' ? 'out' : 'in', lot:String(c[2] || ''), truck:String(c[3] || ''), oil:oil < 0 ? 0 : oil, tank:tank, req:gsNum(c[6]), tons:gsNum(c[7]), temp:gsNum(c[8]),
+      q:(c[9] !== '' && c[9] != null) ? {acid:gsNum(c[9]), per:gsNum(c[10]), hum:gsNum(c[11])} : null, status:String(c[12] || 'Conforme'), detail:String(c[13] || ''), gs:true});
+  });
+  rows.sort(function(a, b){ return a.ts - b.ts; });
+  levels = []; types = []; comp = []; recipe = [];
+  for (i = 0; i < N; i++){ levels.push(0); types.push(null); comp.push([]); recipe.push(null); }
+  var seq = 0;
+  rows.forEach(function(r){
+    var n = parseInt(String(r.lot).split('-')[1], 10); if (n > seq) seq = n;
+    if (r.status === 'Rechazada' || r.tons <= 0) return;
+    if (r.dir === 'in') putIn(r);
+    else compOut(r.tank, r.tons);
+  });
+  for (i = 0; i < N; i++){
+    var t = 0; comp[i].forEach(function(e){ t += e.tons; });
+    levels[i] = Math.min(100, t / CAP * 100); if (levels[i] < 0.0005) types[i] = null;
+    temps[i] = levels[i] > 0 ? T_SET : T_AMB;
+  }
+  records = rows.slice().reverse(); if (records.length > 500) records.length = 500;
+  lotSeq = seq; alarms = []; alarmActive = {};
+  data.al.slice().sort(function(a, b){ return (gsTs(a[0]) || 0) - (gsTs(b[0]) || 0); }).forEach(function(c){
+    var ts = gsTs(c[0]); if (!ts) return;
+    var cause = String(c[2] || '');
+    alarms.unshift({id:++alarmId, ts:ts, who:String(c[1] || ''), cause:cause, sev:(cause.indexOf('crítica') >= 0 || cause === 'Nivel alto') ? 'crit' : 'warn', ack:String(c[4] || '') === 'Sí', active:false, cleared:null, gs:true});
+  });
+  if (alarms.length > 150) alarms.length = 150;
+  for (i = 0; i < N; i++) applyLevel(i, true);
+  select(sel);
+  return rows.length;
+}
+async function gsLoad(){
+  if (GS.busy) return;
+  GS.busy = true; GS.err = ''; gsRender();
+  try {
+    var unsent = records.filter(function(r){ return !r.gs; }).length;
+    if (unsent){ GS.busy = false; await gsFlush(true); GS.busy = true; }
+    var data = await gsRead(), n = gsRestore(data);
+    GS.msg = 'Cargadas ' + n + ' fila(s) de la hoja';
+  } catch (e){
+    GS.err = e && e.code === 'web_old' ? 'Tu script de Apps Script es la versión antigua y no sabe leer. Pega el código nuevo y publica una nueva versión.' : gsErr(e);
+    gsAlert(GS.err);
+  }
+  GS.busy = false; gsRender();
+}
+function gsGoOn(){
+  GS.on = true; GS.err = '';
+  records.slice().reverse().forEach(function(r){ gsQueue('mov', r); });
+  alarms.slice().reverse().forEach(function(a){ gsQueue('al', a); });
+  gsRender(); gsFlush();
+}
+async function gsConnect(){
+  var url = ($('gsUrl').value || '').trim(), raw = ($('gsId').value || '').trim(), mm = /\/d\/([A-Za-z0-9_-]{20,})/.exec(raw), id = mm ? mm[1] : raw;
+  GS.err = '';
+  if (url){
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(url)){ GS.err = 'La URL debe ser la de la aplicación web de Apps Script (termina en /exec).'; gsRender(); return; }
+    GS.mode = 'web'; GS.url = url;
+    try { localStorage.setItem('gsUrl', url); } catch (e){}
+    var step = 'red';
+    try {
+      var r = await fetch(url); step = 'lectura';
+      var txt = await r.text(), j = null; try { j = JSON.parse(txt); } catch (x){}
+      if (!j || !j.ok){ step = 'formato'; throw new Error(r.status + ''); }
+      gsGoOn(); if (!records.length && !alarms.length) gsLoad();
+    } catch (e){
+      GS.on = false;
+      GS.err = step === 'red'
+        ? 'No llegó al script (' + ((e && e.message) || 'red') + '). En la implementación, «Quién tiene acceso» debe ser «Cualquier persona», no «Solo yo». Prueba abrir la URL en otra pestaña: debe mostrar {"ok":true}.'
+        : 'El script respondió, pero no con el código esperado. Pega de nuevo el código, y en Implementar → Administrar implementaciones → Editar, elige «Nueva versión».';
+      gsAlert(GS.err); gsRender();
+    }
+    return;
+  }
+  if (!GS.mcp && window.claude && window.claude.use){ GS.wait = true; gsRender(); await gsResolve(8); }
+  if (!GS.mcp){ GS.err = 'Aquí no hay conector de Google Sheets (el archivo descargado no lo tiene). Pega la URL de Apps Script en la opción B.'; gsRender(); return; }
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(id)){ GS.err = 'Pega el enlace de tu hoja de Google (o su ID), o la URL de Apps Script.'; gsRender(); return; }
+  GS.mode = 'mcp'; GS.id = id; $('gsId').value = id;
+  try { localStorage.setItem('gsId', id); } catch (e){}
+  try {
+    await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Movimientos!A1:A1'}, {cache:false});
+    gsGoOn(); if (!records.length && !alarms.length) gsLoad();
+  } catch (e){ GS.on = false; GS.err = gsErr(e); gsAlert(GS.err); gsRender(); }
+}
+function gsOff(){ GS.on = false; GS.q = []; GS.err = ''; gsRender(); }
+/* Importar historial desde CSV */
+function parseCsv(t){
+  t = t.replace(/^﻿/, ''); var rows = [], r = [], f = '', q = false, i, c;
+  for (i = 0; i < t.length; i++){
+    c = t[i];
+    if (q){ if (c === '"'){ if (t[i + 1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ';'){ r.push(f); f = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && t[i + 1] === '\n') i++; r.push(f); f = ''; if (r.length > 1 || r[0] !== '') rows.push(r); r = []; }
+    else f += c;
+  }
+  if (f !== '' || r.length){ r.push(f); rows.push(r); }
+  return rows;
+}
+/* Importación multiformato */
+var IMP_COLS = [['fecha','hora','date','timestamp','datetime'], ['tipo','movimiento','type','operacion','operación'], ['lote','lot'], ['camion','camión','patente','guia','guía','truck'], ['aceite','producto','oil'], ['silo','estanque','tanque','tank'],
+  ['solicitado','requested'], ['real','toneladas','ton','tons','cantidad','peso'], ['temperatura','temp'], ['acidez','acid'], ['peroxido','peróxido','peroxidos','peróxidos','per'], ['humedad','hum'], ['estado','status'], ['detalle','observacion','observación','nota'], ['cliente','client'], ['destino','direccion','dirección','address']];
+function impKey(h){ return String(h == null ? '' : h).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, '').replace(/[^a-z0-9 ]/g, ' ').trim(); }
+function impMap(head){
+  var map = [], used = {}, ok = 0;
+  head.forEach(function(h, j){
+    var k = ' ' + impKey(h) + ' ', best = -1, sc = 0;
+    IMP_COLS.forEach(function(al, c){ if (used[c]) return; al.forEach(function(a){ a = impKey(a); if (k.indexOf(' ' + a + ' ') >= 0 || (a.length > 4 && k.indexOf(' ' + a) >= 0)){ if (a.length > sc){ sc = a.length; best = c; } } }); });
+    if (best >= 0){ used[best] = 1; ok++; }
+    map[j] = best;
+  });
+  return ok >= 3 ? map : null;
+}
+function impRows(grid){
+  if (!grid.length) return [];
+  var map = impMap(grid[0].map(String)), body, out = [];
+  if (map) body = grid.slice(1);
+  else { map = grid[0].map(function(x, j){ return j < 16 ? j : -1; }); body = impAnyTs(grid[0][0]) ? grid : grid.slice(1); }
+  body.forEach(function(r){ var o = []; r.forEach(function(v, j){ if (map[j] >= 0 && map[j] != null) o[map[j]] = v; }); for (var c = 0; c < 16; c++) if (o[c] === undefined) o[c] = ''; out.push(o); });
+  return out;
+}
+function impDelim(t){
+  var line = (t.split(/\r?\n/).filter(Boolean)[0] || ''), best = ';', n = -1;
+  [';', '\t', ',', '|'].forEach(function(d){ var c = line.split(d).length; if (c > n){ n = c; best = d; } });
+  return best;
+}
+function impParse(t, d){
+  t = t.replace(/^﻿/, ''); var rows = [], r = [], f = '', q = false, i, c;
+  for (i = 0; i < t.length; i++){
+    c = t[i];
+    if (q){ if (c === '"'){ if (t[i + 1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === d){ r.push(f); f = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && t[i + 1] === '\n') i++; r.push(f); f = ''; if (r.length > 1 || r[0] !== '') rows.push(r); r = []; }
+    else f += c;
+  }
+  if (f !== '' || r.length){ r.push(f); rows.push(r); }
+  return rows;
+}
+function impFromJson(t){
+  var j = JSON.parse(t.replace(/^﻿/, ''));
+  if (!Array.isArray(j)) j = j.movimientos || j.records || j.rows || j.data || [];
+  if (!j.length) return [];
+  if (Array.isArray(j[0])) return j;
+  var keys = []; j.forEach(function(o){ Object.keys(o).forEach(function(k){ if (keys.indexOf(k) < 0) keys.push(k); }); });
+  return [keys].concat(j.map(function(o){ return keys.map(function(k){ return o[k]; }); }));
+}
+function impXlsx(buf, done, fail){
+  function go(){
+    try {
+      var wb = XLSX.read(buf, {type:'array', cellDates:true}), ws = wb.Sheets[wb.SheetNames[0]];
+      done(XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''}));
+    } catch (e){ fail('No se pudo leer el Excel.'); }
+  }
+  if (window.XLSX) return go();
+  var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  sc.onload = go; sc.onerror = function(){ fail('Para leer Excel hace falta conexión a internet (o guarda el archivo como CSV).'); };
+  document.head.appendChild(sc);
+}
+function impAnyTs(v){
+  if (v instanceof Date) return isNaN(v) ? null : v;
+  if (typeof v === 'number') return gsTs(v);
+  var t = String(v || '').trim(), m = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T ,]+(\d{1,2}):(\d\d)(?::(\d\d))?)?/.exec(t);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+  m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})(?:[T ,]+(\d{1,2}):(\d\d)(?::(\d\d))?)?/.exec(t);
+  if (m){ var y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)); }
+  return null;
+}
+function impOil(v){
+  var k = impKey(v), i;
+  if (!k) return -2;
+  for (i = 0; i < OILS.length; i++) if (impKey(OILS[i].s) === k || impKey(OILS[i].m) === k) return i;
+  var al = [['cuerp', 'estand', 'anchov', 'sardin', 'jurel'], ['bacal', 'higad', 'h gado'], ['krill'], ['salm']];
+  for (i = 0; i < al.length; i++) if (al[i].some(function(a){ return k.indexOf(a) >= 0; })) return i;
+  return -1;
+}
+function readText(file, cb){
+  var rd = new FileReader();
+  rd.onload = function(){ var buf = rd.result, t; try { t = new TextDecoder('utf-8', {fatal:true}).decode(buf); } catch (e){ t = new TextDecoder('windows-1252').decode(buf); } cb(t); };
+  rd.readAsArrayBuffer(file);
+}
+var _noteT = {};
+function noteTimed(id, m, ms){ var el = $(id); if (!el) return; setText(el, m); clearTimeout(_noteT[id]); if (m) _noteT[id] = setTimeout(function(){ setText(el, ''); }, ms || 9000); }
+function importAny(text, name){
+  var grid;
+  try {
+    if (/^\s*[\[{]/.test(text)) grid = impFromJson(text); else grid = impParse(text, impDelim(text));
+  } catch (e){ setText($('impNote'), 'El archivo no tiene un formato válido (' + (e.message || 'error') + ').'); return; }
+  importGrid(impRows(grid));
+}
+function importCsv(text){ importAny(text); }
+function importGrid(rows){
+  var n = 0, fresh = [], apply = !!($('impApply') && $('impApply').checked), cnt = {dup:0, bad:0, oil:0, cal:0, mix:0, full:0, stock:0}, seen = {};
+  function k1(r){ return 'a|' + r.lot + '|' + r.ts.getTime() + '|' + r.tank; }
+  function k2(r){ return 'b|' + r.dir + '|' + r.ts.getTime() + '|' + r.tank + '|' + r.truck + '|' + r.tons; }
+  records.forEach(function(r){ seen[k1(r)] = 1; seen[k2(r)] = 1; });
+  rows.forEach(function(c){
+    var ts = impAnyTs(c[0]), tank = parseInt(String(c[5] || '').replace(/\D/g, ''), 10) - 1, oil = impOil(c[4]);
+    if (!ts || !(tank >= 0 && tank < N)){ cnt.bad++; return; }
+    if (oil === -1){ cnt.oil++; return; }
+    var isOut = /desp|sal|out/i.test(impKey(c[1]));
+    if (oil === -2) oil = types[tank] !== null ? types[tank] : 0;
+    var tons = gsNum(c[7]) || gsNum(c[6]), det = String(c[13] || '');
+    if (isOut && (c[14] || c[15])) det = ['Cliente: ' + String(c[14] || '').trim(), 'Destino: ' + String(c[15] || '').trim()].concat(det ? [det] : []).join(' · ');
+    var rec = {ts:ts, dir:isOut ? 'out' : 'in', lot:String(c[2] || '').trim(), truck:String(c[3] || ''), oil:oil, tank:tank, req:gsNum(c[6]) || tons, tons:tons, temp:gsNum(c[8], true),
+      q:(c[9] !== '' || c[10] !== '' || c[11] !== '') ? {acid:gsNum(c[9], true), per:gsNum(c[10], true), hum:gsNum(c[11], true)} : null, status:String(c[12] || 'Conforme'), detail:det, gs:!apply};
+    if ((rec.lot && seen[k1(rec)]) || seen[k2(rec)]){ cnt.dup++; return; }
+    if (!rec.lot) rec.lot = lotCode(isOut ? 'D' : 'L', ++lotSeq);
+    seen[k1(rec)] = 1; seen[k2(rec)] = 1;
+    records.push(rec); fresh.push(rec); n++;
+  });
+  if (apply){
+    var touched = {};
+    fresh.slice().sort(function(a, b){ return a.ts - b.ts; }).forEach(function(r){
+      var i = r.tank, ton = levels[i] / 100 * CAP, why = '';
+      if (r.status === 'Rechazada' || r.tons <= 0){ r.gs = true; return; }
+      if (r.dir === 'in'){
+        if (r.q && (r.q.acid > Q.acid || r.q.per > Q.per || r.q.hum > Q.hum)){ why = 'calidad fuera de especificación'; cnt.cal++; }
+        else if (r.temp && (r.temp < ARR_LO || r.temp > ARR_HI)){ why = 'temperatura de llegada fuera de rango'; cnt.cal++; }
+        else if (ton > 0.5 && types[i] !== null && types[i] !== r.oil && !recipeOf(r.detail)){ why = 'el silo contiene otro aceite'; cnt.mix++; }
+        else if (ton + r.tons > CAP * LV_MAX / 100 + 1e-6){ why = 'supera la capacidad del silo'; cnt.full++; }
+      } else if (r.tons > ton + 1e-6){ why = 'stock insuficiente en el silo'; cnt.stock++; }
+      if (why){ r.status = 'Rechazada'; r.detail = (r.detail ? r.detail + ' · ' : '') + 'Importación: ' + why; r.tons = 0; r.gs = false; gsQueue('mov', r); return; }
+      if (r.dir === 'in'){
+        temps[i] = ton < 1 ? (r.temp || T_SET) : (temps[i] * ton + (r.temp || temps[i]) * r.tons) / (ton + r.tons);
+        applyLevel(i); putIn(r); levels[i] = (ton + r.tons) / CAP * 100;
+      } else { compOut(i, r.tons); levels[i] = (ton - r.tons) / CAP * 100; }
+      touched[i] = 1;
+      var m = parseInt(String(r.lot).split('-')[1], 10); if (m > lotSeq) lotSeq = m;
+      gsQueue('mov', r);
+    });
+    Object.keys(touched).forEach(function(i){ if (levels[i] < 0.0005) levels[i] = 0; applyLevel(+i, true); });
+    select(sel); gsFlush(true);
+  }
+  records.sort(function(a, b){ return b.ts - a.ts; }); if (records.length > 1000) records.length = 1000;
+  renderReg();
+  var skip = [];
+  if (cnt.cal) skip.push(cnt.cal + ' rechazada(s) por calidad o temperatura');
+  if (cnt.mix) skip.push(cnt.mix + ' por mezcla de aceites');
+  if (cnt.full) skip.push(cnt.full + ' por silo lleno');
+  if (cnt.stock) skip.push(cnt.stock + ' despacho(s) sin stock');
+  var msg = n + ' fila(s) importadas' + (apply ? ' y aplicadas al modelo' : ' al registro') + (skip.length ? ' (no sumadas: ' + skip.join(', ') + ')' : '');
+  if (cnt.dup) msg += ' · ' + cnt.dup + ' repetida(s) omitida(s)';
+  if (cnt.oil) msg += ' · ' + cnt.oil + ' con aceite no reconocido';
+  if (cnt.bad) msg += ' · ' + cnt.bad + ' sin fecha o silo válido';
+  
+  if (n && $('impTxt')) $('impTxt').value = '';
+  noteTimed('impNote', n || cnt.dup || cnt.bad || cnt.oil ? msg : 'No se encontraron filas para importar. Revisa que tenga encabezados como Fecha, Tipo, Lote, Aceite, Silo y Real (t).', 14000);
+}
+async function gsResolve(tries){
+  if (!(window.claude && window.claude.use)) tries = 0;
+  for (var i = 0; i < tries && !GS.mcp; i++){
+    try {
+      if (window.claude && window.claude.use){
+        var m = await window.claude.use('mcp');
+        if (m){ GS.mcp = m; break; }
+        if (i > 3) break;
+      }
+    } catch (e){}
+    await new Promise(function(r){ setTimeout(r, 400); });
+  }
+  GS.wait = false; gsRender();
+}
+/* ===== Clientes ===== */
+var CLI = [], cliEdit = '', cliDel = '';
+try { CLI = JSON.parse(localStorage.getItem('gemeloClientes') || '[]') || []; } catch (e){ CLI = []; }
+function cliSave(){ try { localStorage.setItem('gemeloClientes', JSON.stringify(CLI)); } catch (e){} }
+function cliOf(r){ if (r.client) return r.client; var m = /Cliente: ([^·]+?)(?: · |$)/.exec(r.detail || ''); return m ? m[1].trim() : ''; }
+function cliByName(n){ n = String(n || '').trim().toLowerCase(); for (var i = 0; i < CLI.length; i++) if (CLI[i].name.toLowerCase() === n) return CLI[i]; return null; }
+function cliLists(){
+  var act = CLI.filter(function(c){ return c.active; }).sort(function(a, b){ return a.name.localeCompare(b.name); });
+  $('clList').innerHTML = act.map(function(c){ return '<option value="' + esc(c.name) + '">'; }).join('');
+  var c = cliByName($('fDClient').value);
+  $('clAddrList').innerHTML = c ? [c.addr].concat(c.addrs || []).filter(Boolean).map(function(a){ return '<option value="' + esc(a) + '">'; }).join('') : '';
+}
+function cliForm(c){
+  cliEdit = c ? c.id : '';
+  $('cFormT').textContent = c ? 'Editar cliente' : 'Nuevo cliente';
+  $('cName').value = c ? c.name : ''; $('cRut').value = c ? c.rut : ''; $('cContact').value = c ? c.contact : ''; $('cPhone').value = c ? c.phone : '';
+  $('cEmail').value = c ? c.email : ''; $('cAddr').value = c ? c.addr : ''; $('cCity').value = c ? c.city : ''; $('cActive').value = !c || c.active ? '1' : '0';
+  $('cAddrs').value = c ? (c.addrs || []).join('\n') : ''; $('cNotes').value = c ? c.notes : '';
+}
+function cliSaveForm(){
+  var name = $('cName').value.trim(), addr = $('cAddr').value.trim(), say = function(m){ setText($('cMsg'), m); };
+  if (!name){ say('Escribe el nombre del cliente.'); return; }
+  if (!addr){ say('Escribe la dirección de despacho principal.'); return; }
+  var dup = cliByName(name); if (dup && dup.id !== cliEdit){ say('Ya existe un cliente con ese nombre.'); return; }
+  var o = {id:cliEdit || ('c' + Date.now().toString(36)), name:name, rut:$('cRut').value.trim(), contact:$('cContact').value.trim(), phone:$('cPhone').value.trim(), email:$('cEmail').value.trim(), addr:addr, city:$('cCity').value.trim(),
+    active:$('cActive').value === '1', addrs:$('cAddrs').value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean), notes:$('cNotes').value.trim()};
+  var k = CLI.findIndex(function(c){ return c.id === o.id; });
+  if (k >= 0) CLI[k] = o; else CLI.push(o);
+  cliSave(); cliForm(null); say('Cliente "' + name + '" guardado.'); renderCli(); cliLists();
+}
+function renderCli(){
+  var f = ($('cFind').value || '').toLowerCase(), st = {};
+  records.forEach(function(r){ if (r.dir !== 'out' || r.status === 'Rechazada') return; var n = cliOf(r).toLowerCase(); if (!n) return; var e = st[n] || (st[n] = {n:0, t:0, last:null}); e.n++; e.t += r.tons; if (!e.last || r.ts > e.last) e.last = r.ts; });
+  var rows = CLI.filter(function(c){ return !f || (c.name + ' ' + c.rut + ' ' + c.city + ' ' + c.contact).toLowerCase().indexOf(f) >= 0; }).sort(function(a, b){ return a.name.localeCompare(b.name); });
+  var h = !rows.length ? '<div class="empty">' + (CLI.length ? 'Sin resultados' : 'Aún no hay clientes. Agrega el primero arriba.') + '</div>' :
+    '<table class="tb"><tr><th>Cliente</th><th>Contacto</th><th>Dirección</th><th>Despachos</th><th></th></tr>' + rows.map(function(c){
+      var e = st[c.name.toLowerCase()];
+      return '<tr><td><b>' + esc(c.name) + '</b><br><small style="color:var(--muted)">' + esc(c.rut || 's/RUT') + (c.active ? '' : ' · inactivo') + '</small></td>' +
+        '<td>' + esc(c.contact) + '<br><small style="color:var(--muted)">' + esc(c.phone) + (c.email ? ' · ' + esc(c.email) : '') + '</small></td>' +
+        '<td>' + esc(c.addr) + (c.city ? ', ' + esc(c.city) : '') + ((c.addrs || []).length ? '<br><small style="color:var(--muted)">+' + c.addrs.length + ' dirección(es)</small>' : '') + (c.notes ? '<br><small style="color:var(--muted)">' + esc(c.notes) + '</small>' : '') + '</td>' +
+        '<td class="n">' + (e ? e.n + '<br><small style="color:var(--muted)">' + NF1.format(e.t) + ' t</small>' : '0') + '</td>' +
+        '<td style="white-space:nowrap"><button class="tool" type="button" data-ce="' + c.id + '">Editar</button> <button class="tool" type="button" data-cd="' + c.id + '">' + (cliDel === c.id ? '¿Seguro?' : 'Eliminar') + '</button></td></tr>';
+    }).join('') + '</table>';
+  setHTML($('cList'), h);
+}
+function cliCsv(){
+  var q = function(v){ return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  return ['Nombre;RUT;Contacto;Teléfono;Correo;Dirección;Ciudad;Estado;Otras direcciones;Notas'].concat(CLI.map(function(c){
+    return [c.name, c.rut, c.contact, c.phone, c.email, c.addr, c.city, c.active ? 'Activo' : 'Inactivo', (c.addrs || []).join(' | '), c.notes].map(q).join(';'); })).join('\r\n');
+}
+function cliImport(text){
+  var g = impParse(text.replace(/^﻿/, ''), impDelim(text)), say = function(m){ noteTimed('cMsg', m, 9000); };
+  if (g.length < 2){ say('El archivo no tiene filas.'); return; }
+  var H = g[0].map(impKey), col = function(){ var a = arguments; for (var i = 0; i < H.length; i++) for (var j = 0; j < a.length; j++) if (H[i].indexOf(a[j]) === 0) return i; return -1; };
+  var c = {name:col('nombre', 'cliente', 'razon'), rut:col('rut'), contact:col('contacto'), phone:col('telefono', 'fono'), email:col('correo', 'email', 'mail'), addr:col('direccion'), city:col('ciudad', 'comuna'), st:col('estado'), more:col('otras'), notes:col('notas', 'observ')}, n = 0, up = 0;
+  if (c.name < 0){ say('Falta la columna "Nombre".'); return; }
+  g.slice(1).forEach(function(r){
+    var name = String(r[c.name] || '').trim(); if (!name) return;
+    var get = function(k){ return c[k] >= 0 ? String(r[c[k]] || '').trim() : ''; }, ex = cliByName(name);
+    var o = {id:ex ? ex.id : 'c' + Date.now().toString(36) + (n + up), name:name, rut:get('rut'), contact:get('contact'), phone:get('phone'), email:get('email'), addr:get('addr'), city:get('city'),
+      active:!/inac/i.test(get('st')), addrs:get('more') ? get('more').split('|').map(function(x){ return x.trim(); }).filter(Boolean) : [], notes:get('notes')};
+    if (ex){ CLI[CLI.indexOf(ex)] = o; up++; } else { CLI.push(o); n++; }
+  });
+  cliSave(); renderCli(); cliLists(); say(n + ' cliente(s) nuevos, ' + up + ' actualizados.');
+}
+(function(){
+  $('cSave').addEventListener('click', cliSaveForm);
+  $('cNew').addEventListener('click', function(){ cliForm(null); setText($('cMsg'), ''); });
+  $('cFind').addEventListener('input', renderCli);
+  $('cList').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ce){ cliForm(CLI.filter(function(c){ return c.id === b.dataset.ce; })[0]); setText($('cMsg'), ''); $('cName').focus(); }
+    else if (b.dataset.cd){
+      if (cliDel !== b.dataset.cd){ cliDel = b.dataset.cd; renderCli(); return; }
+      CLI = CLI.filter(function(c){ return c.id !== cliDel; }); cliDel = ''; cliSave(); renderCli(); cliLists();
+    }
+  });
+  $('cExp').addEventListener('click', function(){
+    if (!CLI.length){ setText($('cMsg'), 'No hay clientes para exportar.'); return; }
+    try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + cliCsv()], {type:'text/csv;charset=utf-8'})); a.download = 'clientes.csv'; document.body.appendChild(a); a.click(); a.remove(); } catch (e){ setText($('cMsg'), 'No se pudo descargar aquí.'); }
+  });
+  $('cImp').addEventListener('change', function(){ var f = this.files && this.files[0], inp = this; if (!f) return; readText(f, function(t){ cliImport(t); inp.value = ''; }); });
+  $('fDClient').addEventListener('input', function(){ cliLists(); var c = cliByName(this.value); if (c && !$('fDAddr').value.trim()) $('fDAddr').value = c.addr; });
+  $('fDClient').addEventListener('change', function(){ var c = cliByName(this.value); if (c) $('fDAddr').value = c.addr; });
+  cliLists();
+})();
+/* ===== Orden de las pestañas (arrastrar y soltar) ===== */
+(function(){
+  var rail = document.querySelector('.rail'), KEY = 'gemeloTabs';
+  if (!rail) return;
+  function btns(){ return Array.prototype.slice.call(rail.querySelectorAll('.rb2')); }
+  var base = btns().map(function(b){ return b.dataset.t; });
+  function saveOrder(){ try { localStorage.setItem(KEY, JSON.stringify(btns().map(function(b){ return b.dataset.t; }))); } catch (e){} }
+  function applyOrder(order){
+    var map = {}; btns().forEach(function(b){ map[b.dataset.t] = b; });
+    (order || []).concat(base).forEach(function(t){ if (map[t]){ rail.appendChild(map[t]); delete map[t]; } });
+  }
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv) applyOrder(sv); } catch (e){}
+  window.resetTabOrder = function(){ try { localStorage.removeItem(KEY); } catch (e){} applyOrder(base); };
+  var drag = null, moved = false, timer = 0;
+  function start(b){ drag.on = true; b.classList.add('dragging'); rail.classList.add('sorting'); }
+  rail.addEventListener('pointerdown', function(e){
+    var b = e.target.closest('.rb2'); if (!b || e.button > 0) return;
+    drag = {b:b, y:e.clientY, on:false, touch:e.pointerType === 'touch', id:e.pointerId}; moved = false;
+    if (drag.touch){ timer = setTimeout(function(){ if (drag && !drag.on) start(b); }, 380); }
+  });
+  document.addEventListener('pointermove', function(e){
+    if (!drag) return;
+    var dy = Math.abs(e.clientY - drag.y);
+    if (!drag.on){
+      if (drag.touch){ if (dy > 8){ clearTimeout(timer); drag = null; } return; }
+      if (dy > 6) start(drag.b); else return;
+    }
+    moved = true; e.preventDefault();
+    var sibs = btns().filter(function(x){ return x !== drag.b; }), ref = null;
+    for (var i = 0; i < sibs.length; i++){ var r = sibs[i].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2){ ref = sibs[i]; break; } }
+    if (ref !== drag.b.nextElementSibling){ if (ref) rail.insertBefore(drag.b, ref); else rail.appendChild(drag.b); }
+    var rr = rail.getBoundingClientRect(); if (e.clientY < rr.top + 30) rail.scrollTop -= 8; else if (e.clientY > rr.bottom - 30) rail.scrollTop += 8;
+  }, {passive:false});
+  function end(){ clearTimeout(timer); if (drag && drag.on){ drag.b.classList.remove('dragging'); rail.classList.remove('sorting'); saveOrder(); } drag = null; }
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  rail.addEventListener('click', function(e){ if (moved){ e.stopImmediatePropagation(); e.preventDefault(); moved = false; } }, true);
+  rail.addEventListener('contextmenu', function(e){ if (drag && drag.on) e.preventDefault(); });
+  rail.style.touchAction = 'pan-y';
+})();
+/* Guardado local: el estado sobrevive a recargar la página */
+var SNAP = 'gemeloSilos_v1', snapLast = '';
+function snapSave(){
+  try {
+    var o = {levels:levels, types:types, recipe:recipe, temps:temps, lotSeq:lotSeq, sel:sel,
+      comp:comp.map(function(c){ return c.map(function(e){ return {lot:e.lot, oil:e.oil, tons:e.tons, ts:+e.ts}; }); }),
+      records:records.slice(0, 1000).map(function(r){ var x = {}; for (var k in r) x[k] = r[k]; x.ts = +r.ts; return x; }),
+      alarms:alarms.slice(0, 150).map(function(a){ var x = {}; for (var k in a) x[k] = a[k]; x.ts = +a.ts; x.cleared = a.cleared ? +a.cleared : null; return x; })}, t = JSON.stringify(o);
+    if (t !== snapLast){ localStorage.setItem(SNAP, t); snapLast = t; }
+  } catch (e){}
+}
+function snapLoad(){
+  try {
+    var t = localStorage.getItem(SNAP); if (!t) return false;
+    var o = JSON.parse(t), i;
+    if (!o.records || !o.records.length) return false;
+    levels = o.levels; types = o.types; recipe = o.recipe || [null, null, null, null, null, null]; temps = o.temps; lotSeq = o.lotSeq || 0;
+    comp = o.comp.map(function(c){ return c.map(function(e){ e.ts = new Date(e.ts); return e; }); });
+    records = o.records.map(function(r){ r.ts = new Date(r.ts); return r; });
+    alarms = (o.alarms || []).map(function(a){ a.ts = new Date(a.ts); a.cleared = a.cleared ? new Date(a.cleared) : null; a.active = false; return a; });
+    alarmActive = {}; alarmId = alarms.reduce(function(m, a){ return Math.max(m, a.id || 0); }, 0);
+    for (i = 0; i < N; i++) applyLevel(i, true);
+    select(o.sel || 0); snapLast = t; return true;
+  } catch (e){ return false; }
+}
+(function(){
+  $('fSpecial').addEventListener('change', function(){ $('fRecipeW').hidden = !this.checked; });
+  snapLoad();
+  setInterval(snapSave, 4000);
+  window.addEventListener('pagehide', snapSave);
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) snapSave(); });
+})();
+(function(){
+  try { var sv = localStorage.getItem('gsId'), su = localStorage.getItem('gsUrl'); if (sv){ GS.id = sv; $('gsId').value = sv; } if (su) $('gsUrl').value = su; } catch (e){}
+  gsRender();
+  setInterval(gsFlush, 3000);
+  gsResolve(30).then(function(){ if (!GS.on && (($('gsUrl').value || '').trim() || (GS.id && GS.mcp))) gsConnect(); });
+})();
+
+/* CSV */
+function dec(v){ return String(v).replace('.', ','); }
+function csvText(){
+  var q = function(v){ return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; };
+  var rows = [['Fecha y hora', 'Tipo', 'Lote', 'Camión', 'Aceite', 'Silo', 'Solicitado (t)', 'Real (t)', 'Temperatura (°C)', 'Acidez (mg KOH/g)', 'Peróxidos (meq/kg)', 'Humedad (%)', 'Estado', 'Detalle']];
+  records.slice().reverse().forEach(function(r){
+    rows.push([fmtStamp(r.ts), r.dir === 'out' ? 'Despacho' : 'Recepción', r.lot, r.truck, OILS[r.oil].s, names[r.tank], dec(r.req.toFixed(1)), dec(r.tons.toFixed(1)), dec(r.temp.toFixed(1)),
+      r.q ? dec(r.q.acid) : '', r.q ? dec(r.q.per) : '', r.q ? dec(r.q.hum) : '', r.status, r.detail]);
+  });
+  return rows.map(function(r){ return r.map(q).join(';'); }).join('\r\n');
+}
+function exportCsv(){
+  if (!records.length){ csvMsg = 'No hay movimientos para exportar todavía.'; renderReg(); return; }
+  try {
+    var blob = new Blob(['﻿' + csvText()], {type:'text/csv;charset=utf-8'}), a = document.createElement('a'), d = new Date();
+    a.href = URL.createObjectURL(blob);
+    a.download = 'registro-silos-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '-' + ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2) + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    csvMsg = 'CSV generado (' + records.length + ' filas). Si tu navegador bloqueó la descarga, usa "Copiar CSV".';
+  } catch (e){ csvMsg = 'No se pudo descargar aquí. Usa "Copiar CSV".'; }
+  renderReg();
+}
+function copyCsv(){
+  if (!records.length){ csvMsg = 'No hay movimientos para copiar todavía.'; renderReg(); return; }
+  var t = csvText(), ok = false;
+  try { var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); document.body.removeChild(ta); } catch (e){}
+  csvMsg = ok ? 'CSV copiado al portapapeles (separado por punto y coma).' : 'El navegador no permitió copiar.';
+  renderReg();
+}
+
+/* Recorrido automático para grabar */
+var tour = {on:false, idle:0, n:0, vi:0};
+function demoOrder(){
+  tour.n++;
+  var si = -1, best = 8, j, k;
+  for (j = 0; j < N; j++) if (levels[j] > best){ best = levels[j]; si = j; }
+  if (tour.n % 3 === 0 && si >= 0){
+    launch({dir:'out', ts:new Date(), lot:lotCode('out', ++lotSeq), oil:(types[si] !== null ? types[si] : 0), tank:si, tons:Math.min(900, Math.floor(levels[si] / 100 * CAP * 0.5)),
+      truck:'CT-' + (2000 + tour.n), temp:temps[si], q:null, dur:AUTO_S, mode:'auto'});
+    return;
+  }
+  var oil = tour.n % 4, tank = -1;
+  for (j = 0; j < N && tank < 0; j++) if (levels[j] < 0.0005 || (types[j] === oil && levels[j] < 80)) tank = j;
+  if (tank < 0) for (j = 0; j < N && tank < 0; j++) if (levels[j] < 80 && types[j] !== null){ tank = j; oil = types[j]; }
+  if (tank < 0) return;
+  launch({dir:'in', ts:new Date(), lot:lotCode('in', ++lotSeq), oil:oil, tank:tank, tons:1200, truck:'CT-' + (1000 + tour.n), temp:24 + (tour.n % 3),
+    q:{acid:1 + 0.1 * (tour.n % 5), per:1.5, hum:0.15}, dur:AUTO_S, mode:'auto'});
+}
+setInterval(function(){
+  if (!tour.on) return;
+  if (plc.state === 'FALLA'){ plcRestart(); return; }
+  if (busy() || truck){ tour.idle = 0; return; }
+  tour.idle++;
+  var order = ['aerea', 'lateral', 'planta', 'frontal', 'plc'];
+  if (tour.idle === 1){ setCut(false); goView(order[tour.vi++ % order.length]); }
+  else if (tour.idle === 5) goView(order[tour.vi++ % order.length]);
+  else if (tour.idle === 9) demoOrder();
+}, 1000);
+
+/* Arranque */
+(function(){
+  var oilEl = $('fOil');
+  OILS.forEach(function(o, k){ var op = document.createElement('option'); op.value = k; op.textContent = o.s; oilEl.appendChild(op); });
+  var selEl = $('fTank'), dEl = $('fDTank'), ol = $('plcSteps');
+  names.forEach(function(nm, i){
+    [selEl, dEl].forEach(function(el){ var o = document.createElement('option'); o.value = i; o.textContent = nm; el.appendChild(o); });
+  });
+  STEPS.forEach(function(sp){ var li = document.createElement('li'); li.textContent = sp.t; ol.appendChild(li); });
+  selEl.addEventListener('change', function(){ select(+selEl.value); });
+  dEl.addEventListener('change', function(){ select(+dEl.value); });
+  $('plcForm').addEventListener('submit', function(e){ e.preventDefault(); plcSend(); });
+  $('dspForm').addEventListener('submit', function(e){ e.preventDefault(); plcSendOut(); });
+  [['plcStop', plcEstop], ['plcStop2', plcEstop], ['plcRestart', plcRestart], ['plcRestart2', plcRestart], ['bReset', simReset], ['bCsv', exportCsv], ['csvDl', exportCsv], ['csvCp', copyCsv], ['csvDl2', exportCsv], ['csvCp2', copyCsv], ['gsConn', gsConnect], ['gsOff', gsOff], ['gsLoad', gsLoad], ['gsSend', function(){ gsFlush(true); }],
+    ['gsCopyCode', function(){ var t = $('gsCode').textContent, ok = false; try { var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); document.body.removeChild(ta); } catch (e){} $('gsCopyCode').textContent = ok ? 'Código copiado' : 'No se pudo copiar; selecciónalo a mano'; }],
+    ['gsAuto', function(){ GS.auto = !GS.auto; gsRender(); }]].forEach(function(p){ $(p[0]).addEventListener('click', p[1]); });
+  $('fTons').addEventListener('input', updInfo);
+  $('tabReset').addEventListener('click', function(){ window.resetTabOrder(); });
+  $('styleSel').addEventListener('change', function(){ applyStyle(this.value); });
+  $('fSet').addEventListener('input', function(){ var v = parseFloat(this.value); if (isFinite(v)) T_SET = Math.min(25, Math.max(15, v)); });
+  $('fAmb').addEventListener('input', function(){ var v = parseFloat(this.value); if (isFinite(v)) T_AMB = Math.min(45, Math.max(0, v)); });
+  $('thermal').addEventListener('click', function(e){ var b = e.target.closest('button[data-i]'); if (!b) return; var i = +b.dataset.i; coil[i] = coil[i] === 'auto' ? 'off' : 'auto'; renderThermal(); });
+  $('alarmList').addEventListener('click', function(e){ var b = e.target.closest('button[data-id]'); if (!b) return; alarms.forEach(function(a){ if (a.id === +b.dataset.id) a.ack = true; }); renderAlarms(); updBadge(); });
+  $('impF').addEventListener('change', function(){
+    var f = this.files && this.files[0], inp = this, rd = new FileReader(), say = function(m){ setText($('impNote'), m); };
+    if (!f) return;
+    rd.onerror = function(){ say('No se pudo leer el archivo.'); };
+    if (/\.xlsx?$/i.test(f.name)){ rd.onload = function(){ impXlsx(rd.result, function(g){ importGrid(impRows(g)); inp.value = ''; }, say); }; rd.readAsArrayBuffer(f); }
+    else { readText(f, function(t){ importAny(t, f.name); inp.value = ''; }); }
+  });
+  $('impGo').addEventListener('click', function(){ var t = $('impTxt').value; if (!t.trim()){ setText($('impNote'), 'Pega primero los datos.'); return; } importAny(t); });
+  $('impTpl').addEventListener('click', function(){
+    var t = 'Fecha y hora;Tipo;Lote;Camión;Aceite;Silo;Real (t);Temperatura (°C);Acidez (mg KOH/g);Peróxidos (meq/kg);Humedad (%)\r\n25-11-2026 14:30;Recepción;;AB-12;Salmón;Silo 5;28,5;30;1,2;2,1;0,1';
+    try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + t], {type:'text/csv;charset=utf-8'})); a.download = 'plantilla-recepcion.csv'; document.body.appendChild(a); a.click(); a.remove(); } catch (e){ $('impTxt').value = t; }
+  });
+  $('ackAll').addEventListener('click', function(){ alarms.forEach(function(a){ a.ack = true; }); renderAlarms(); updBadge(); });
+  /* velocidad de simulación y modo */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'), function(b){
+    b.addEventListener('click', function(){
+      timeScale = +b.dataset.sp;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'), function(o){ o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+    });
+  });
+  $('bPause').addEventListener('click', function(){
+    paused = !paused; this.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    this.querySelector('span').textContent = paused ? 'Reanudar' : 'Pausar';
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#segMode button'), function(b){
+    b.addEventListener('click', function(){
+      $('fSpeed').value = b.dataset.v;
+      Array.prototype.forEach.call(document.querySelectorAll('#segMode button'), function(o){ o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+    });
+  });
+  $('bPres').addEventListener('click', function(){
+    tour.on = !tour.on; tour.idle = 0; this.setAttribute('aria-pressed', tour.on ? 'true' : 'false');
+    this.querySelector('span').textContent = tour.on ? 'Detener' : 'Presentar';
+  });
+  /* buscador */
+  var qEl = $('q');
+  qEl.addEventListener('input', function(){ qFilter = qEl.value.trim(); if (activeTab() === 'reg') renderReg(); });
+  qEl.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter') return;
+    var m = qEl.value.trim().match(/^s-?0?([1-6])$/i);
+    if (m){ select(+m[1] - 1); window.__setTab('silos'); qFilter = ''; }
+    else if (qEl.value.trim()){ qFilter = qEl.value.trim(); window.__setTab('reg'); }
+  });
+  /* reloj de la cabecera y fecha de ingreso automática */
+  function tickClock(){
+    var d = new Date();
+    $('fClock').value = fmtStamp(d);
+    $('hDate').textContent = d.toLocaleDateString('es-CL', {weekday:'short', day:'2-digit', month:'short'}).replace(/\./g, '').toUpperCase();
+    $('hClock').textContent = d.toLocaleTimeString('es-CL', {hour:'2-digit', minute:'2-digit', hour12:false});
+  }
+  tickClock(); setInterval(tickClock, 1000);
+  updInfo(); renderPlc(); drawPlc();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ plcSig = ''; drawPlc(); });
+})();
+
+/* Tamaño y bucle */
+function resize(){
+  var w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+window.addEventListener('resize', resize);
+resize();
+
+var lastNow = 0;
+function loop(now){
+  var dt = Math.min(0.1, (now - (lastNow || now)) / 1000); lastNow = now;
+  var sdt = paused ? 0 : dt * timeScale, ns = Math.max(1, Math.ceil(sdt / 0.1));
+  for (var q = 0; q < ns; q++) plcTick(sdt / ns, q === 0 ? dt : 0);
+  requestAnimationFrame(loop);
+  if (tween){
+    var k = Math.min(1, (now - tween.t0)/tween.dur);
+    var e = k < 0.5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3)/2;
+    camera.position.lerpVectors(tween.p0, tween.p1, e);
+    controls.target.lerpVectors(tween.q0, tween.q1, e);
+    if (k >= 1) tween = null;
+  }
+  controls.update();
+  updateCuts();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>
