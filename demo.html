@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Gemelo digital · Terminal de aceite de pescado (demo)</title>
+<!doctype html><html><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Gemelo digital · Terminal de aceite de pescado (demo)</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 </head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -472,26 +472,40 @@ button.danger{color:var(--bad)}
           <p class="req" id="gsAvail">Guarda cada recepción, despacho y alarma en tu hoja <b>Registro de silos de aceite de pescado</b> (Drive). Se agregan filas nuevas; nada se borra.</p>
           <label class="fld"><span>Opción A · Dentro de Claude (conector): enlace o ID de tu hoja</span><input id="gsId" type="text" spellcheck="false" autocomplete="off" placeholder="Pega aquí el enlace o ID de tu hoja de Google"></label>
           <label class="fld" style="margin-top:10px"><span>Opción B · Cualquier lugar (también el archivo descargado): URL de Apps Script</span><input id="gsUrl" type="text" spellcheck="false" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
+          <label class="fld" style="margin-top:10px"><span>Clave del script (la misma de la propiedad CLAVE)</span><input id="gsKey" type="password" autocomplete="off" spellcheck="false"></label>
           <details class="gsHow"><summary>Cómo crear el script de la opción B</summary>
-            <ol><li>En tu hoja: Extensiones → Apps Script. Borra lo que haya y pega el código.</li><li>Implementar → Nueva implementación → Aplicación web. Ejecutar como: yo. Quién tiene acceso: cualquier persona.</li><li>Autoriza, copia la URL que termina en /exec y pégala arriba.</li></ol>
+            <ol><li>En tu hoja: Extensiones → Apps Script. Borra lo que haya y pega el código.</li><li>Configuración del proyecto → Propiedades del script: crea <b>CLAVE</b> con un texto aleatorio de 16 caracteres o más.</li><li>Implementar → Nueva implementación → Aplicación web. Ejecutar como: yo. Quién tiene acceso: cualquier persona.</li><li>Autoriza, copia la URL que termina en /exec y pégala arriba.</li></ol>
             <pre id="gsCode">function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function doGet(e){
-  if (!e || !e.parameter || e.parameter.action !== 'read') return out({ok:true});
-  var ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
-  function rd(n, w){
-    var sh = ss.getSheetByName(n);
-    if (!sh || sh.getLastRow() < 2) return [];
-    return sh.getRange(2, 1, sh.getLastRow() - 1, w).getValues().map(function(r){
-      return r.map(function(v){ return Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, tz, "yyyy-MM-dd'T'HH:mm:ss") : v; });
-    });
-  }
-  return out({ok:true, mov:rd('Movimientos', 14), al:rd('Alarmas', 5)});
+var HOJAS = {Movimientos:14, Alarmas:5};
+function seguro(v){
+  if (typeof v === 'number') return v;
+  var t = String(v == null ? '' : v).slice(0, 1000);
+  return /^[=+\-@\t\r]/.test(t) ? "'" + t : t;
 }
+function doGet(){ return out({ok:true}); }
 function doPost(e){
-  var d = JSON.parse(e.postData.contents);
-  var sh = SpreadsheetApp.getActive().getSheetByName(d.sheet);
+  var d;
+  try { d = JSON.parse(e.postData.contents); } catch (x){ return out({ok:false, error:'Datos no válidos'}); }
+  var clave = PropertiesService.getScriptProperties().getProperty('CLAVE');
+  if (!clave || clave.length &lt; 16 || d.key !== clave) return out({ok:false, error:'Clave incorrecta o no configurada'});
+  var ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
+  if (d.action === 'read'){
+    function rd(n){
+      var sh = ss.getSheetByName(n);
+      if (!sh || sh.getLastRow() &lt; 2) return [];
+      return sh.getRange(2, 1, sh.getLastRow() - 1, HOJAS[n]).getValues().map(function(r){
+        return r.map(function(v){ return Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, tz, "yyyy-MM-dd'T'HH:mm:ss") : v; });
+      });
+    }
+    return out({ok:true, mov:rd('Movimientos'), al:rd('Alarmas')});
+  }
+  if (!HOJAS.hasOwnProperty(d.sheet)) return out({ok:false, error:'Hoja no permitida'});
+  var w = HOJAS[d.sheet];
+  if (!Array.isArray(d.rows) || !d.rows.length || d.rows.length &gt; 2000 ||
+      !d.rows.every(function(r){ return Array.isArray(r) &amp;&amp; r.length === w; })) return out({ok:false, error:'Filas no válidas'});
+  var sh = ss.getSheetByName(d.sheet);
   if (!sh) return out({ok:false, error:'No existe la hoja ' + d.sheet});
-  sh.getRange(sh.getLastRow() + 1, 1, d.rows.length, d.rows[0].length).setValues(d.rows);
+  sh.getRange(sh.getLastRow() + 1, 1, d.rows.length, w).setValues(d.rows.map(function(r){ return r.map(seguro); }));
   return out({ok:true, n:d.rows.length});
 }</pre>
             <button class="tool" id="gsCopyCode" type="button">Copiar código</button></details>
@@ -523,8 +537,8 @@ function doPost(e){
   </aside>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous"></script>
 <script>
 (function(){
   var pn = document.getElementById('pane');
@@ -1711,7 +1725,7 @@ function mmss(t){ t = Math.round(t); return ('0' + Math.floor(t / 60)).slice(-2)
 function activeTab(){ return $('pane').getAttribute('data-tab'); }
 var SC = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)'];
 
-function tagFor(st){ return '<span class="tag ' + (st === 'Conforme' ? 'ok' : (st === 'Rechazada' || st === 'Interrumpida' ? 'bad' : 'warn')) + '">' + st + '</span>'; }
+function tagFor(st){ return '<span class="tag ' + (st === 'Conforme' ? 'ok' : (st === 'Rechazada' || st === 'Interrumpida' ? 'bad' : 'warn')) + '">' + esc(st) + '</span>'; }
 function renderThermal(){
   var h = '';
   names.forEach(function(nm, i){
@@ -1736,7 +1750,7 @@ function renderQual(){
   var rows = records.filter(function(r){ return r.dir === 'in' && r.q; }).slice(0, 10), h;
   if (!rows.length) h = '<div class="empty">Sin lotes analizados todavía</div>';
   else h = '<table class="tb"><tr><th>Lote</th><th>Acidez</th><th>Perox.</th><th>Hum. %</th><th>Estado</th></tr>' + rows.map(function(r){
-    return '<tr><td>' + r.lot + '</td><td class="n">' + NF1.format(r.q.acid) + '</td><td class="n">' + NF1.format(r.q.per) + '</td><td class="n">' + NF2.format(r.q.hum) + '</td><td>' + tagFor(r.status) + '</td></tr>';
+    return '<tr><td>' + esc(r.lot) + '</td><td class="n">' + NF1.format(r.q.acid) + '</td><td class="n">' + NF1.format(r.q.per) + '</td><td class="n">' + NF2.format(r.q.hum) + '</td><td>' + tagFor(r.status) + '</td></tr>';
   }).join('') + '</table>';
   setHTML($('qTable'), h);
 }
@@ -1749,7 +1763,7 @@ function renderTraz(){
     h += '<div class="card"><div class="card-h"><b>' + nm + ' · ' + (types[i] !== null ? OILS[types[i]].s : 'Sin producto') + '</b><span class="mono">' + NF0.format(tons) + ' t</span></div>';
     if (tons < 0.5) h += '<div class="mono">Vacío</div>';
     else {
-      comp[i].forEach(function(e){ h += '<div class="lot"><span>' + e.lot + '</span><span>' + NF1.format(e.tons) + ' t · ' + fmtStamp(e.ts).slice(0, 16) + '</span></div>'; });
+      comp[i].forEach(function(e){ h += '<div class="lot"><span>' + esc(e.lot) + '</span><span>' + NF1.format(e.tons) + ' t · ' + fmtStamp(e.ts).slice(0, 16) + '</span></div>'; });
       if (tons - sum > 1) h += '<div class="lot"><span>Sin lote</span><span>' + NF0.format(tons - sum) + ' t · ajuste manual</span></div>';
     }
     h += '</div>';
@@ -1762,7 +1776,7 @@ function renderReg(){
   $('regNote').textContent = csvMsg || (records.length + ' movimiento(s)' + (f ? ' · filtro: "' + qFilter + '" → ' + rows.length : ''));
   if (!rows.length) h = '<div class="empty">' + (records.length ? 'Sin resultados' : 'Sin movimientos todavía') + '</div>';
   else h = '<table class="tb"><tr><th>Fecha y hora</th><th>Tipo</th><th>Lote</th><th>Camión</th><th>Aceite</th><th>Silo</th><th>t</th><th>Estado</th></tr>' + rows.slice(0, 300).map(function(r){
-    return '<tr><td>' + fmtStamp(r.ts) + '</td><td>' + (r.dir === 'out' ? 'Despacho' : 'Recepción') + '</td><td>' + r.lot + '</td><td>' + esc(r.truck) + '</td><td>' + OILS[r.oil].m + '</td><td>' + names[r.tank] +
+    return '<tr><td>' + fmtStamp(r.ts) + '</td><td>' + (r.dir === 'out' ? 'Despacho' : 'Recepción') + '</td><td>' + esc(r.lot) + '</td><td>' + esc(r.truck) + '</td><td>' + OILS[r.oil].m + '</td><td>' + names[r.tank] +
       '</td><td class="n">' + NF1.format(r.tons) + '</td><td>' + tagFor(r.status) + (r.detail ? '<br><small style="color:var(--muted)">' + esc(r.detail) + '</small>' : '') + '</td></tr>';
   }).join('') + '</table>';
   setHTML($('recTable'), h);
@@ -1867,6 +1881,12 @@ var GS = {id:'', url:'', mode:'mcp', wait:true, server:'Google Sheets', mcp:null
 try { localStorage.removeItem('gsId'); localStorage.removeItem('gsUrl'); } catch (e){}
 gsQueue = function(){}; gsFlush = async function(){}; gsConnect = async function(){}; gsResolve = async function(){}; gsLoad = async function(){}; gsSend = async function(){};
 function gsSerial(d){ return Math.round(((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000 + 25569) * 100000) / 100000; }
+/* Evita que un texto se interprete como fórmula en Excel o Sheets */
+function noFx(v){
+  if (typeof v !== 'string' || !/^[=+\-@\t\r]/.test(v) || /^-?\d+([.,]\d+)?$/.test(v) || /^\+[\d ()]+$/.test(v)) return v;
+  return "'" + v;
+}
+function unFx(v){ return v.replace(/^'(?=[=+\-@])/, ''); }
 function gsRow(kind, o){
   if (kind === 'mov') return ['Movimientos', [gsSerial(o.ts), o.dir === 'out' ? 'Despacho' : 'Recepción', o.lot, o.truck, OILS[o.oil].s, 'Silo ' + (o.tank + 1), +o.req.toFixed(1), +o.tons.toFixed(1), +o.temp.toFixed(1),
     o.q ? +o.q.acid : '', o.q ? +o.q.per : '', o.q ? +o.q.hum : '', o.status, o.detail || '']];
@@ -1905,10 +1925,10 @@ function gsErr(e){
 }
 async function gsSend(sheet, rows){
   if (GS.mode === 'web'){
-    var r = await fetch(GS.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({sheet:sheet, rows:rows})});
+    var r = await fetch(GS.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:GS.key, sheet:sheet, rows:rows})});
     var j = await r.json();
     if (!j || !j.ok){ var er = new Error((j && j.error) || 'respuesta inválida'); er.code = 'web_error'; throw er; }
-  } else await GS.mcp.callTool(GS.server, 'append_values', {spreadsheetId:GS.id, range:sheet + '!A1', values:rows});
+  } else await GS.mcp.callTool(GS.server, 'append_values', {spreadsheetId:GS.id, range:sheet + '!A1', values:rows.map(function(r){ return r.map(noFx); })});
 }
 async function gsFlush(force){
   if (!GS.on || GS.busy || !GS.q.length || (GS.mode === 'mcp' && !GS.mcp) || (!GS.auto && !force)) return;
@@ -1955,7 +1975,8 @@ function gsTs(v){
 }
 async function gsRead(){
   if (GS.mode === 'web'){
-    var r = await fetch(GS.url + (GS.url.indexOf('?') < 0 ? '?' : '&') + 'action=read'), j = await r.json();
+    var r = await fetch(GS.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:GS.key, action:'read'})}), j = await r.json();
+    if (j && !j.ok && /^Clave/.test(j.error || '')) throw Object.assign(new Error(j.error), {code:'web_error'});
     if (!j || !j.ok || !j.mov) throw Object.assign(new Error('versión antigua del script'), {code:'web_old'});
     return {mov:j.mov, al:j.al || []};
   }
@@ -2025,17 +2046,20 @@ async function gsConnect(){
   GS.err = '';
   if (url){
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(url)){ GS.err = 'La URL debe ser la de la aplicación web de Apps Script (termina en /exec).'; gsRender(); return; }
-    GS.mode = 'web'; GS.url = url;
+    GS.mode = 'web'; GS.url = url; GS.key = $('gsKey').value.trim();
+    if (GS.key.length < 16){ GS.err = 'Escribe la clave del script (16 caracteres o más).'; gsRender(); return; }
+    try { sessionStorage.setItem('gsKey', GS.key); } catch (e){}
     try { localStorage.setItem('gsUrl', url); } catch (e){}
     var step = 'red';
     try {
       var r = await fetch(url); step = 'lectura';
       var txt = await r.text(), j = null; try { j = JSON.parse(txt); } catch (x){}
       if (!j || !j.ok){ step = 'formato'; throw new Error(r.status + ''); }
+      step = 'clave'; await gsRead();
       gsGoOn(); if (!records.length && !alarms.length) gsLoad();
     } catch (e){
       GS.on = false;
-      GS.err = step === 'red'
+      GS.err = step === 'clave' ? (e.code === 'web_error' ? e.message : 'El script es una versión antigua. Pega el código nuevo y publica una nueva versión.') : step === 'red'
         ? 'No llegó al script (' + ((e && e.message) || 'red') + '). En la implementación, «Quién tiene acceso» debe ser «Cualquier persona», no «Solo yo». Prueba abrir la URL en otra pestaña: debe mostrar {"ok":true}.'
         : 'El script respondió, pero no con el código esperado. Pega de nuevo el código, y en Implementar → Administrar implementaciones → Editar, elige «Nueva versión».';
       gsAlert(GS.err); gsRender();
@@ -2100,11 +2124,11 @@ function impParse(t, d){
     c = t[i];
     if (q){ if (c === '"'){ if (t[i + 1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
     else if (c === '"') q = true;
-    else if (c === d){ r.push(f); f = ''; }
-    else if (c === '\n' || c === '\r'){ if (c === '\r' && t[i + 1] === '\n') i++; r.push(f); f = ''; if (r.length > 1 || r[0] !== '') rows.push(r); r = []; }
+    else if (c === d){ r.push(unFx(f)); f = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && t[i + 1] === '\n') i++; r.push(unFx(f)); f = ''; if (r.length > 1 || r[0] !== '') rows.push(r); r = []; }
     else f += c;
   }
-  if (f !== '' || r.length){ r.push(f); rows.push(r); }
+  if (f !== '' || r.length){ r.push(unFx(f)); rows.push(r); }
   return rows;
 }
 function impFromJson(t){
@@ -2123,7 +2147,7 @@ function impXlsx(buf, done, fail){
     } catch (e){ fail('No se pudo leer el Excel.'); }
   }
   if (window.XLSX) return go();
-  var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  var sc = document.createElement('script'); sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
   sc.onload = go; sc.onerror = function(){ fail('Para leer Excel hace falta conexión a internet (o guarda el archivo como CSV).'); };
   document.head.appendChild(sc);
 }
@@ -2277,7 +2301,7 @@ function renderCli(){
   setHTML($('cList'), h);
 }
 function cliCsv(){
-  var q = function(v){ return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  var q = function(v){ return '"' + String(v == null ? '' : noFx(v)).replace(/"/g, '""') + '"'; };
   return ['Nombre;RUT;Contacto;Teléfono;Correo;Dirección;Ciudad;Estado;Otras direcciones;Notas'].concat(CLI.map(function(c){
     return [c.name, c.rut, c.contact, c.phone, c.email, c.addr, c.city, c.active ? 'Activo' : 'Inactivo', (c.addrs || []).join(' | '), c.notes].map(q).join(';'); })).join('\r\n');
 }
@@ -2389,16 +2413,16 @@ function snapLoad(){
   document.addEventListener('visibilitychange', function(){ if (document.hidden) snapSave(); });
 })();
 (function(){
-  try { var sv = localStorage.getItem('gsId'), su = localStorage.getItem('gsUrl'); if (sv){ GS.id = sv; $('gsId').value = sv; } if (su) $('gsUrl').value = su; } catch (e){}
+  try { var sv = localStorage.getItem('gsId'), su = localStorage.getItem('gsUrl'); if (sv){ GS.id = sv; $('gsId').value = sv; } if (su) $('gsUrl').value = su; $('gsKey').value = sessionStorage.getItem('gsKey') || ''; } catch (e){}
   gsRender();
   setInterval(gsFlush, 3000);
-  gsResolve(30).then(function(){ if (!GS.on && (($('gsUrl').value || '').trim() || (GS.id && GS.mcp))) gsConnect(); });
+  gsResolve(30).then(function(){ if (!GS.on && ((($('gsUrl').value || '').trim() && $('gsKey').value) || (GS.id && GS.mcp))) gsConnect(); });
 })();
 
 /* CSV */
 function dec(v){ return String(v).replace('.', ','); }
 function csvText(){
-  var q = function(v){ return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; };
+  var q = function(v){ return '"' + String(v === null || v === undefined ? '' : noFx(v)).replace(/"/g, '""') + '"'; };
   var rows = [['Fecha y hora', 'Tipo', 'Lote', 'Camión', 'Aceite', 'Silo', 'Solicitado (t)', 'Real (t)', 'Temperatura (°C)', 'Acidez (mg KOH/g)', 'Peróxidos (meq/kg)', 'Humedad (%)', 'Estado', 'Detalle']];
   records.slice().reverse().forEach(function(r){
     rows.push([fmtStamp(r.ts), r.dir === 'out' ? 'Despacho' : 'Recepción', r.lot, r.truck, OILS[r.oil].s, names[r.tank], dec(r.req.toFixed(1)), dec(r.tons.toFixed(1)), dec(r.temp.toFixed(1)),
