@@ -477,7 +477,13 @@ button.danger{color:var(--bad)}
           <details class="gsHow"><summary>Cómo crear el script de la opción B</summary>
             <ol><li>En tu hoja: Extensiones → Apps Script. Borra lo que haya y pega el código.</li><li>Configuración del proyecto → Propiedades del script: crea <b>CLAVE</b> con un texto aleatorio de 16 caracteres o más.</li><li>Implementar → Nueva implementación → Aplicación web. Ejecutar como: yo. Quién tiene acceso: cualquier persona.</li><li>Autoriza, copia la URL que termina en /exec y pégala arriba.</li></ol>
             <pre id="gsCode">function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-var HOJAS = {Movimientos:14, Alarmas:5};
+var HOJAS = {Movimientos:10, Calidad:9, Alarmas:5}, INICIO = {Movimientos:2, Calidad:11, Alarmas:2};
+function ultima(sh){
+  var n = sh.getLastRow(); if (!n) return 0;
+  var v = sh.getRange(1, 1, n, 1).getValues();
+  while (n &gt; 0 &amp;&amp; v[n - 1][0] === '') n--;
+  return n;
+}
 function seguro(v){
   if (typeof v === 'number') return v;
   var t = String(v == null ? '' : v).slice(0, 1000);
@@ -489,16 +495,18 @@ function doPost(e){
   try { d = JSON.parse(e.postData.contents); } catch (x){ return out({ok:false, error:'Datos no válidos'}); }
   var clave = PropertiesService.getScriptProperties().getProperty('CLAVE');
   if (!clave || clave.length &lt; 16 || d.key !== clave) return out({ok:false, error:'Clave incorrecta o no configurada'});
-  var ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
+  var ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), hm = ss.getSheetByName('Movimientos');
+  if (!hm || hm.getRange('I1').getValue() !== 'Estado' || !ss.getSheetByName('Calidad')) return out({ok:false, error:'La hoja no tiene la calidad separada de Movimientos'});
   if (d.action === 'read'){
     function rd(n){
       var sh = ss.getSheetByName(n);
-      if (!sh || sh.getLastRow() &lt; 2) return [];
-      return sh.getRange(2, 1, sh.getLastRow() - 1, HOJAS[n]).getValues().map(function(r){
+      var u = sh ? ultima(sh) : 0, i = INICIO[n];
+      if (u &lt; i) return [];
+      return sh.getRange(i, 1, u - i + 1, HOJAS[n]).getValues().map(function(r){
         return r.map(function(v){ return Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, tz, "yyyy-MM-dd'T'HH:mm:ss") : v; });
       });
     }
-    return out({ok:true, mov:rd('Movimientos'), al:rd('Alarmas')});
+    return out({ok:true, mov:rd('Movimientos'), cal:rd('Calidad'), al:rd('Alarmas')});
   }
   if (!HOJAS.hasOwnProperty(d.sheet)) return out({ok:false, error:'Hoja no permitida'});
   var w = HOJAS[d.sheet];
@@ -506,7 +514,7 @@ function doPost(e){
       !d.rows.every(function(r){ return Array.isArray(r) &amp;&amp; r.length === w; })) return out({ok:false, error:'Filas no válidas'});
   var sh = ss.getSheetByName(d.sheet);
   if (!sh) return out({ok:false, error:'No existe la hoja ' + d.sheet});
-  sh.getRange(sh.getLastRow() + 1, 1, d.rows.length, w).setValues(d.rows.map(function(r){ return r.map(seguro); }));
+  sh.getRange(ultima(sh) + 1, 1, d.rows.length, w).setValues(d.rows.map(function(r){ return r.map(seguro); }));
   return out({ok:true, n:d.rows.length});
 }</pre>
             <button class="tool" id="gsCopyCode" type="button">Copiar código</button></details>
@@ -1885,10 +1893,17 @@ function noFx(v){
   return "'" + v;
 }
 function unFx(v){ return v.replace(/^'(?=[=+\-@])/, ''); }
-function gsRow(kind, o){
-  if (kind === 'mov') return ['Movimientos', [gsSerial(o.ts), o.dir === 'out' ? 'Despacho' : 'Recepción', o.lot, o.truck, OILS[o.oil].s, 'Silo ' + (o.tank + 1), +o.req.toFixed(1), +o.tons.toFixed(1), +o.temp.toFixed(1),
-    o.q ? +o.q.acid : '', o.q ? +o.q.per : '', o.q ? +o.q.hum : '', o.status, o.detail || '']];
-  return ['Alarmas', [gsSerial(o.ts), o.who, o.cause, o.active ? 'Activa' : 'Evento', 'No']];
+/* Cada movimiento va a dos hojas: la carga a Movimientos y las mediciones a Calidad (la hoja las une por fecha, lote y silo) */
+var GS_INI = {Movimientos:'A1', Calidad:'A10', Alarmas:'A1'};
+function gsRows(kind, o){
+  if (kind === 'mov'){
+    var ts = gsSerial(o.ts), silo = 'Silo ' + (o.tank + 1), oil = OILS[o.oil].s;
+    return [
+      ['Movimientos', [ts, o.dir === 'out' ? 'Despacho' : 'Recepción', o.lot, o.truck, oil, silo, +o.req.toFixed(1), +o.tons.toFixed(1), o.status, o.detail || '']],
+      ['Calidad', [ts, o.lot, silo, oil, +o.temp.toFixed(1), o.q ? +o.q.acid : '', o.q ? +o.q.per : '', o.q ? +o.q.hum : '', o.status]]
+    ];
+  }
+  return [['Alarmas', [gsSerial(o.ts), o.who, o.cause, o.active ? 'Activa' : 'Evento', 'No']]];
 }
 function gsQueue(kind, o){
   if (!GS.on || o.gs) return;
@@ -1916,6 +1931,7 @@ function gsErr(e){
     blocked_by_policy:'Tu organización bloquea este conector.',
     selection_required:'Elige qué conector de Google Sheets usar cuando el visor lo pida.',
     web_error:'El script rechazó los datos: ' + ((e && e.message) || ''),
+    layout:'La hoja no tiene la calidad separada de Movimientos. No se envió nada.',
     tool_error:'Google Sheets rechazó la operación: ' + ((e && e.message) || '').slice(0, 120)
   };
   if (GS.mode === 'web' && !c) return 'No se pudo contactar el script de Google. Revisa tu conexión; los movimientos pendientes se reenvían al pulsar Conectar.';
@@ -1926,18 +1942,24 @@ async function gsSend(sheet, rows){
     var r = await fetch(GS.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:GS.key, sheet:sheet, rows:rows})});
     var j = await r.json();
     if (!j || !j.ok){ var er = new Error((j && j.error) || 'respuesta inválida'); er.code = 'web_error'; throw er; }
-  } else await GS.mcp.callTool(GS.server, 'append_values', {spreadsheetId:GS.id, range:sheet + '!A1', values:rows.map(function(r){ return r.map(noFx); })});
+  } else await GS.mcp.callTool(GS.server, 'append_values', {spreadsheetId:GS.id, range:sheet + '!' + GS_INI[sheet], values:rows.map(function(r){ return r.map(noFx); })});
 }
 async function gsFlush(force){
   if (!GS.on || GS.busy || !GS.q.length || (GS.mode === 'mcp' && !GS.mcp) || (!GS.auto && !force)) return;
   GS.busy = true; gsRender();
   var batch = GS.q.slice(), by = {};
-  batch.forEach(function(x){ var r = gsRow(x.kind, x.o); (by[r[0]] = by[r[0]] || []).push(r[1]); });
+  batch.forEach(function(x){
+    x.rows = gsRows(x.kind, x.o); x.o.gsp = x.o.gsp || {};
+    x.rows.forEach(function(r){ if (!x.o.gsp[r[0]]) (by[r[0]] = by[r[0]] || []).push(r[1]); });
+  });
   try {
     for (var sh in by){
       await gsSend(sh, by[sh]);
       GS.sent += by[sh].length;
-      batch.forEach(function(x){ if (gsRow(x.kind, x.o)[0] === sh) x.o.gs = true; });
+      batch.forEach(function(x){
+        x.rows.forEach(function(r){ if (r[0] === sh) x.o.gsp[sh] = 1; });
+        if (x.rows.every(function(r){ return x.o.gsp[r[0]]; })) x.o.gs = true;
+      });
     }
     GS.q = GS.q.filter(function(x){ return !x.o.gs; }); GS.err = '';
   } catch (e){
@@ -1975,22 +1997,25 @@ async function gsRead(){
   if (GS.mode === 'web'){
     var r = await fetch(GS.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:GS.key, action:'read'})}), j = await r.json();
     if (j && !j.ok && /^Clave/.test(j.error || '')) throw Object.assign(new Error(j.error), {code:'web_error'});
-    if (!j || !j.ok || !j.mov) throw Object.assign(new Error('versión antigua del script'), {code:'web_old'});
-    return {mov:j.mov, al:j.al || []};
+    if (!j || !j.ok || !j.mov || !j.cal) throw Object.assign(new Error('versión antigua del script'), {code:'web_old'});
+    return {mov:j.mov, cal:j.cal, al:j.al || []};
   }
-  var a = await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Movimientos!A2:N'}, {cache:false});
+  var a = await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Movimientos!A2:J'}, {cache:false});
+  var q = await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Calidad!A11:I'}, {cache:false});
   var b = await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Alarmas!A2:E'}, {cache:false});
-  var va = a.payload && a.payload.values, vb = b.payload && b.payload.values;
-  return {mov:va || [], al:vb || []};
+  var va = a.payload && a.payload.values, vq = q.payload && q.payload.values, vb = b.payload && b.payload.values;
+  return {mov:va || [], cal:vq || [], al:vb || []};
 }
 function gsRestore(data){
-  var rows = [], k, i;
+  var rows = [], cal = {}, k, i;
+  function clave(ts, lot, silo){ return Math.floor(ts / 60000) + '|' + lot + '|' + String(silo || '').replace(/\D/g, ''); }
+  data.cal.forEach(function(c){ var ts = gsTs(c[0]); if (ts) cal[clave(ts, c[1], c[2])] = c; });
   data.mov.forEach(function(c){
-    var ts = gsTs(c[0]), tank = parseInt(String(c[5] || '').replace(/\D/g, ''), 10) - 1, oil = -1;
+    var ts = gsTs(c[0]), m = (ts && cal[clave(ts, c[2], c[5])]) || [], tank = parseInt(String(c[5] || '').replace(/\D/g, ''), 10) - 1, oil = -1;
     for (k = 0; k < OILS.length; k++) if (OILS[k].s === c[4]) oil = k;
     if (!ts || !(tank >= 0 && tank < N)) return;
-    rows.push({ts:ts, dir:c[1] === 'Despacho' ? 'out' : 'in', lot:String(c[2] || ''), truck:String(c[3] || ''), oil:oil < 0 ? 0 : oil, tank:tank, req:gsNum(c[6]), tons:gsNum(c[7]), temp:gsNum(c[8]),
-      q:(c[9] !== '' && c[9] != null) ? {acid:gsNum(c[9]), per:gsNum(c[10]), hum:gsNum(c[11])} : null, status:String(c[12] || 'Conforme'), detail:String(c[13] || ''), gs:true});
+    rows.push({ts:ts, dir:c[1] === 'Despacho' ? 'out' : 'in', lot:String(c[2] || ''), truck:String(c[3] || ''), oil:oil < 0 ? 0 : oil, tank:tank, req:gsNum(c[6]), tons:gsNum(c[7]), temp:gsNum(m[4]),
+      q:(m[5] !== '' && m[5] != null) ? {acid:gsNum(m[5]), per:gsNum(m[6]), hum:gsNum(m[7])} : null, status:String(c[8] || 'Conforme'), detail:String(c[9] || ''), gs:true});
   });
   rows.sort(function(a, b){ return a.ts - b.ts; });
   levels = []; types = []; comp = []; recipe = [];
@@ -2070,7 +2095,8 @@ async function gsConnect(){
   GS.mode = 'mcp'; GS.id = id; $('gsId').value = id;
   try { localStorage.setItem('gsId', id); } catch (e){}
   try {
-    await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Movimientos!A1:A1'}, {cache:false});
+    var h = await GS.mcp.callTool(GS.server, 'get_values', {spreadsheetId:GS.id, range:'Movimientos!A1:J1'}, {cache:false}), hv = h.payload && h.payload.values && h.payload.values[0];
+    if (!hv || hv[8] !== 'Estado') throw Object.assign(new Error('formato'), {code:'layout'});
     gsGoOn(); if (!records.length && !alarms.length) gsLoad();
   } catch (e){ GS.on = false; GS.err = gsErr(e); gsAlert(GS.err); gsRender(); }
 }
